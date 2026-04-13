@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Michigan County Jobs Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-primary: #0a0e17;
+    --bg-secondary: #111827;
+    --bg-card: #1a2234;
+    --bg-card-hover: #1f2a40;
+    --border: #2a3654;
+    --border-light: #374565;
+    --text-primary: #e8ecf4;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --accent-blue: #3b82f6;
+    --accent-blue-soft: rgba(59, 130, 246, 0.15);
+    --accent-emerald: #10b981;
+    --accent-emerald-soft: rgba(16, 185, 129, 0.12);
+    --accent-amber: #f59e0b;
+    --accent-amber-soft: rgba(245, 158, 11, 0.12);
+    --accent-rose: #f43f5e;
+    --accent-rose-soft: rgba(244, 63, 94, 0.10);
+    --accent-violet: #8b5cf6;
+    --font-display: 'DM Serif Display', Georgia, serif;
+    --font-body: 'IBM Plex Sans', -apple-system, sans-serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+    --radius: 10px;
+    --shadow: 0 4px 24px rgba(0,0,0,0.3);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* Subtle grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(59, 130, 246, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(59, 130, 246, 0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 24px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ---- HEADER ---- */
+  header {
+    padding: 48px 0 40px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 32px;
+  }
+
+  header .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    color: var(--accent-blue);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  header .eyebrow::before {
+    content: '';
+    width: 24px;
+    height: 2px;
+    background: var(--accent-blue);
+    display: inline-block;
+  }
+
+  header h1 {
+    font-family: var(--font-display);
+    font-size: clamp(32px, 5vw, 52px);
+    font-weight: 400;
+    letter-spacing: -0.5px;
+    color: var(--text-primary);
+    margin-bottom: 8px;
+  }
+
+  header .subtitle {
+    color: var(--text-secondary);
+    font-size: 16px;
+    font-weight: 300;
+  }
+
+  header .timestamp {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 8px;
+  }
+
+  /* ---- STATS ROW ---- */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+
+  .stat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    transition: border-color 0.2s;
+  }
+  .stat-card:hover { border-color: var(--border-light); }
+
+  .stat-card .stat-label {
+    font-size: 12px;
+    font-family: var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+  .stat-card .stat-value {
+    font-family: var(--font-display);
+    font-size: 36px;
+    color: var(--text-primary);
+  }
+  .stat-card .stat-detail {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-top: 4px;
+  }
+  .stat-card:nth-child(1) .stat-value { color: var(--accent-blue); }
+  .stat-card:nth-child(2) .stat-value { color: var(--accent-emerald); }
+  .stat-card:nth-child(3) .stat-value { color: var(--accent-amber); }
+  .stat-card:nth-child(4) .stat-value { color: var(--accent-violet); }
+
+  /* ---- CONTROLS ---- */
+  .controls {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+    align-items: center;
+  }
+
+  .search-box {
+    flex: 1;
+    min-width: 280px;
+    position: relative;
+  }
+  .search-box input {
+    width: 100%;
+    padding: 12px 16px 12px 44px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .search-box input:focus { border-color: var(--accent-blue); }
+  .search-box input::placeholder { color: var(--text-muted); }
+  .search-box svg {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-muted);
+  }
+
+  .filter-select {
+    padding: 12px 36px 12px 16px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    font-size: 14px;
+    outline: none;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M6 8L1 3h10z' fill='%2364748b'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    cursor: pointer;
+    min-width: 180px;
+  }
+  .filter-select:focus { border-color: var(--accent-blue); }
+
+  .result-count {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-muted);
+    padding: 12px 0;
+    min-width: 140px;
+    text-align: right;
+  }
+
+  /* ---- JOBS TABLE ---- */
+  .jobs-table-wrap {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 32px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  thead th {
+    background: var(--bg-secondary);
+    padding: 14px 16px;
+    text-align: left;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+    transition: color 0.2s;
+  }
+  thead th:hover { color: var(--text-secondary); }
+  thead th .sort-icon { margin-left: 4px; opacity: 0.5; }
+  thead th.sorted .sort-icon { opacity: 1; color: var(--accent-blue); }
+
+  tbody tr {
+    border-bottom: 1px solid rgba(42, 54, 84, 0.5);
+    transition: background 0.15s;
+  }
+  tbody tr:hover { background: var(--bg-card-hover); }
+  tbody tr:last-child { border-bottom: none; }
+
+  td {
+    padding: 14px 16px;
+    font-size: 14px;
+    vertical-align: top;
+  }
+
+  td.job-title {
+    font-weight: 500;
+    max-width: 340px;
+  }
+  td.job-title a {
+    color: var(--accent-blue);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+  td.job-title a:hover { color: #60a5fa; text-decoration: underline; }
+
+  td.county-name {
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  td.salary {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--accent-emerald);
+    white-space: nowrap;
+  }
+
+  td.date {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .snippet {
+    color: var(--text-muted);
+    font-size: 12px;
+    line-height: 1.4;
+    max-width: 300px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+
+  /* ---- COUNTY MAP GRID ---- */
+  .county-grid-section {
+    margin-bottom: 48px;
+  }
+  .county-grid-section h2 {
+    font-family: var(--font-display);
+    font-size: 24px;
+    font-weight: 400;
+    margin-bottom: 16px;
+  }
+
+  .county-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 8px;
+  }
+
+  .county-chip {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .county-chip:hover {
+    border-color: var(--accent-blue);
+    background: var(--bg-card-hover);
+  }
+  .county-chip.has-jobs {
+    border-left: 3px solid var(--accent-emerald);
+  }
+  .county-chip.no-jobs {
+    border-left: 3px solid var(--border);
+    color: var(--text-muted);
+  }
+  .county-chip .count {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    background: var(--accent-blue-soft);
+    color: var(--accent-blue);
+    padding: 1px 7px;
+    border-radius: 10px;
+  }
+  .county-chip.no-jobs .count {
+    background: transparent;
+    color: var(--text-muted);
+  }
+
+  /* ---- PAGINATION ---- */
+  .pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    margin: 24px 0 48px;
+  }
+  .pagination button {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-secondary);
+    padding: 8px 14px;
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    transition: all 0.15s;
+  }
+  .pagination button:hover { border-color: var(--accent-blue); color: var(--text-primary); }
+  .pagination button.active {
+    background: var(--accent-blue);
+    border-color: var(--accent-blue);
+    color: white;
+  }
+  .pagination button:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+
+  /* ---- EMPTY STATE ---- */
+  .empty-state {
+    text-align: center;
+    padding: 64px 24px;
+    color: var(--text-muted);
+  }
+  .empty-state svg { margin-bottom: 16px; opacity: 0.4; }
+  .empty-state h3 {
+    font-family: var(--font-display);
+    font-size: 20px;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+  }
+
+  /* ---- FOOTER ---- */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 24px 0;
+    text-align: center;
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 32px;
+  }
+
+  /* ---- RESPONSIVE ---- */
+  @media (max-width: 768px) {
+    .controls { flex-direction: column; }
+    .search-box { min-width: 100%; }
+    .filter-select { width: 100%; }
+    .result-count { text-align: left; }
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+    td { padding: 10px 12px; font-size: 13px; }
+    .snippet { display: none; }
+  }
+
+  /* scroll for table on mobile */
+  .table-scroll { overflow-x: auto; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="eyebrow">Michigan Government</div>
+    <h1>County Job Listings</h1>
+    <p class="subtitle">Aggregated openings from all 83 county government websites</p>
+    <p class="timestamp">Last scraped: April 13, 2026 at 05:11 PM</p>
+  </header>
+
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">Total Listings</div>
+      <div class="stat-value" id="stat-total">0</div>
+      <div class="stat-detail">across all counties</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Counties with Jobs</div>
+      <div class="stat-value" id="stat-counties">0</div>
+      <div class="stat-detail">of 83 total</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">With Salary Info</div>
+      <div class="stat-value" id="stat-salary">0</div>
+      <div class="stat-detail">listings with pay data</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Most Active</div>
+      <div class="stat-value" id="stat-top" style="font-size: 22px;">—</div>
+      <div class="stat-detail" id="stat-top-count"></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="search-box">
+      <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" id="searchInput" placeholder="Search jobs, counties, salary…">
+    </div>
+    <select class="filter-select" id="countyFilter">
+      <option value="">All Counties</option>
+    </select>
+    <select class="filter-select" id="sortSelect">
+      <option value="county-asc">County A → Z</option>
+      <option value="county-desc">County Z → A</option>
+      <option value="title-asc">Title A → Z</option>
+      <option value="title-desc">Title Z → A</option>
+    </select>
+    <div class="result-count" id="resultCount"></div>
+  </div>
+
+  <div class="jobs-table-wrap">
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>County</th>
+            <th>Job Title</th>
+            <th>Salary</th>
+            <th>Date</th>
+            <th>Details</th>
+          </tr>
+        </thead>
+        <tbody id="jobsBody"></tbody>
+      </table>
+    </div>
+    <div class="empty-state" id="emptyState" style="display:none;">
+      <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+      <h3>No listings found</h3>
+      <p>Try adjusting your search or filters.</p>
+    </div>
+  </div>
+
+  <div class="pagination" id="pagination"></div>
+
+  <div class="county-grid-section">
+    <h2>County Overview</h2>
+    <div class="county-grid" id="countyGrid"></div>
+  </div>
+
+  <footer>
+    Michigan County Job Scraper &middot; Data sourced directly from county websites &middot; For informational purposes only
+  </footer>
+</div>
+
+<script>
+const JOBS = [{"county": "Alcona", "title": "County Directory 2025.Pdf", "url": "https://alconacountymi.com/wp-content/uploads/2025/09/County-Directory-2025.pdf", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "County Directory ALCONA-ECONOMIC DEVELOPMENT COMMITTEE (A-EDC) Accountability and Transparency in Government County Directory Courthouse \u2013 Hours of Operation Education Alcona Community Schools Fairview Area Schools Oscoda Area Schools Alpena-Montmorency-Alcona Educational Service District", "job_type": "", "source_url": "https://alconacountymi.com/home/job-postings/"}, {"county": "Alcona", "title": "Building Department Electrical Inspector", "url": "http://indeed.com/job/building-department-electrical-inspector-3b5374ebabb830d7", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "Building Department Electrical Inspector", "job_type": "", "source_url": "https://alconacountymi.com/home/job-postings/"}, {"county": "Alger", "title": "Defending Attorney", "url": "https://algercounty.gov/courts/defending-attorney/", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "Defending Attorney Circuit Court District Court Duties & Responsibilities Information & FAQ Traffic Fines and Costs Michigan Legal Help Small Claims Forms Garnishment Forms Landlord Tenant forms Probate Court Friend of the Court Prosecuting Attorney About Domestic Violence Felony Criminal Procedure", "job_type": "", "source_url": "https://algercounty.gov/about__trashed/employment-opportunities/"}, {"county": "Alger", "title": "Applications: CPL / DBA / Marriage License / Notary Public", "url": "https://mialger.fidlar.com/MIAlgerVS/Apex.WebPortal/applications", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "Applications: CPL / DBA / Marriage License / Notary Public Find my Commissioner (District) Applications: CPL / DBA / Marriage License / Notary Public Apply for a Permit Request a Vital Record Financials / Ordinances / Policies / Resolutions Search Property Records Signup for Property Fraud Alert Vi", "job_type": "", "source_url": "https://algercounty.gov/about__trashed/employment-opportunities/"}, {"county": "Alpena", "title": "Full Description", "url": "https://www.alpenacounty.org/Jobs.aspx?UniqueId=98&From=All&CommunityJobs=False&JobID=Alpena-County-Job-Application-15", "department": "", "location": "", "salary": "", "posted_date": "4/20/2023", "closing_date": "", "description_snippet": "Blank application Full\u00a0Description Alpena County Job Application 4/20/2023 12:00:00 AM Posted April 20, 2023 |  Open Until Filled Blank application Full\u00a0Description", "job_type": "", "source_url": "https://www.alpenacounty.org/jobs"}, {"county": "Arenac", "title": "City Village Township And County Directories", "url": "https://www.arenaccountymi.gov/City-Village-Township-and-County-Directories/", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "City, Village, Township and County Directories City, Village, Township and County Directories County Agencies Business & Services Document Library Libraries and Schools Online Services Recreation & Tourism Saginaw Chippewa Indian Tribe Web Site Policies", "job_type": "", "source_url": "https://www.arenaccountymi.gov/Courts-Law/Employment-Information/"}, {"county": "Benzie", "title": "County Clerk.Php", "url": "https://www.benzieco.net/government/administrator/government/county_clerk.php#outer-3%20", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "Elections Animal Control Benzie County ARPA Investment Impact Bid/Proposal Opportunities Broadband Expansion Commission on Aging (Senior Services) Document Center Elections Employment Opportunities Forms/Applications Health Department Helpful Links Lock Up Your Stash - Keep Kids Safe! Materials Man", "job_type": "", "source_url": "https://www.benzieco.net/government/administrator/employment_opportunities.php"}, {"county": "Benzie", "title": "Employment Opportunities.Php", "url": "https://www.benzieco.net/government/administrator/government/administrator/employment_opportunities.php", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "Employment Opportunities Animal Control Benzie County ARPA Investment Impact Bid/Proposal Opportunities Broadband Expansion Commission on Aging (Senior Services) Document Center Elections Employment Opportunities Forms/Applications Health Department Helpful Links Lock Up Your Stash - Keep Kids Safe", "job_type": "", "source_url": "https://www.benzieco.net/government/administrator/employment_opportunities.php"}, {"county": "Benzie", "title": "Surveyor's Office", "url": "https://www.benzieco.net/government/administrator/government/county_surveyor.php", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "Surveyor's Office Bid/Proposal Opportunities Building Safety & Code Enforcement County Clerk's Office Economic Development & Brownfield Redevelopment Equalization Employment Opportunities Land Bank Authority Projects PACE Program Register of Deeds Surveyor's Office Treasurers Office", "job_type": "", "source_url": "https://www.benzieco.net/government/administrator/employment_opportunities.php"}, {"county": "Benzie", "title": "Treasurers Office", "url": "https://www.benzieco.gov/government/county_treasurer.php", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "Treasurers Office Bid/Proposal Opportunities Building Safety & Code Enforcement County Clerk's Office Economic Development & Brownfield Redevelopment Equalization Employment Opportunities Land Bank Authority Projects PACE Program Register of Deeds Surveyor's Office Treasurers Office", "job_type": "", "source_url": "https://www.benzieco.net/government/administrator/employment_opportunities.php"}, {"county": "Benzie", "title": "Dispatch -Part-Time - 911 GIS Analyst (temporary)", "url": "https://www.benzieco.net/government/administrator/job_detail_T10_R83.php", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "Dispatch - Part-Time - 911 GIS Analyst (temporary) Dispatch - Part-Time - 911 GIS Analyst (temporary) The 911 GIS Analyst plays a critical role in ensuring emergency responders receive accurate, reliable, and timely information. This position focuses on analysis, coordination, and quality assurance", "job_type": "", "source_url": "https://www.benzieco.net/government/administrator/employment_opportunities.php"}, {"county": "Benzie", "title": "Building Department -Electrical Inspector & Plan Reviewer", "url": "https://www.benzieco.net/government/administrator/job_detail_T10_R79.php", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "Building Department - Electrical Inspector & Plan Reviewer Building Department - Electrical Inspector & Plan Reviewer Read More", "job_type": "", "source_url": "https://www.benzieco.net/government/administrator/employment_opportunities.php"}, {"county": "Cheboygan", "title": "Go to Top", "url": "https://www.cheboygancounty.net/departments-services/job-openings/", "department": "", "location": "", "salary": "", "posted_date": "2026-03-19", "closing_date": "", "description_snippet": "Go to Top Skip to content Search for: Home Contact Us Home Government Board of Commissioners (BoC) BoC Meetings BoC Meeting Minutes Board Agenda/Packets BoC Agenda/Packets Archive Departments & Services County Administration County Clerk/Register of Deeds Forms, Licenses & Registrations Land Record", "job_type": "", "source_url": "https://www.cheboygancounty.net/departments-services/job-openings/"}, {"county": "Clinton", "title": "PUBLIC SAFETY TELECOMMUNICATOR", "url": "https://selfserve.clinton-county.org/ess/EmploymentOpportunities/JobDetail.aspx?req=2532500&sreq=1&form=JOBS&desc=PUBLIC%20SAFETY%20TELECOMMUNICATOR", "department": "", "location": "", "salary": "", "posted_date": "09/18/2025", "closing_date": "", "description_snippet": "PUBLIC SAFETY TELECOMMUNICATOR Location: 911 CENTRAL DISPATCH Posting Start: 09/18/2025 Apply share", "job_type": "", "source_url": "https://selfserve.clinton-county.org/ess/employmentopportunities/default.aspx"}, {"county": "Crawford", "title": "Application for Notary", "url": "https://fidlar.crawfordco.org/MICrawford/Apex.WebPortal/questionnaire", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "Application for Notary Interactive GIS Maps Property Search Land Records Employment Opportunities Concealed Weapons Permit Application for Notary Application to Marry County Dashboard Vital Records Online", "job_type": "", "source_url": "https://www.crawfordco.org/offices-departments/human-resources/employment-opportunities/"}, {"county": "Dickinson", "title": "Pay fines", "url": "https://www.dickinsoncountymi.gov/business/how_do_i/pay_fines.php", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "Pay fines Pay fines Apply For Assumed Name DBAs Birth Certificates Concealed Weapons Licenses Death Certificates Divorces Marriage Licenses Employment Opportunities Contact Useful Phone Numbers Board Meeting Minutes Recording Documents Find Information On", "job_type": "", "source_url": "https://www.dickinsoncountymi.gov/business/employment_opportunities.php"}, {"county": "Emmet", "title": "PZCR -Mechanical Inspector & Plan Reviewer", "url": "https://www.emmetcounty.org/about/jobs/job_detail_T11_R76.php", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "PZCR - Mechanical Inspector & Plan Reviewer PZCR - Mechanical Inspector & Plan Reviewer *UPDATED JOB DESCRIPTION* To help construction progress by reviewing mechanical plans and inspecting mechanical installations for code compliance, and to confirm that construction meets the minimum expectations", "job_type": "", "source_url": "https://www.emmetcounty.org/about/jobs/index.php"}, {"county": "Gogebic", "title": "Tax Assessors.Php", "url": "https://www.gogebic.gov/business/government/county_offices/tax_assessors.php", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "Tax Assessors County Telephone Directory Building Inspectors Tax Assessors 2020 MI Municipal Guide", "job_type": "", "source_url": "https://www.gogebic.gov/business/county_jobs.php"}, {"county": "Hillsdale", "title": "M Clerk", "url": "https://www.hillsdalecounty.gov/index.php/tm-gov/m-clerk", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "County Clerk Board of Commissioners Building Inspection County Clerk Drain Commission Equalization Fetch GIS Online Maps Finance Planning Commission Register of Deeds Road Commission Treasurer's Office Veterans Affairs", "job_type": "", "source_url": "https://www.hillsdalecounty.gov/index.php/m-employment-postings"}, {"county": "Houghton", "title": "Election Inspectors", "url": "https://www.houghtoncounty.net/clerk-election-inspector.php", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "Election \r\n\t\t\t\t\t\t\t\t\t\t\t\tInspectors County Clerk Overview CONCEALED \r\n\t\t\t\t\t\t\t\t\t\t\t\tPISTOL Concealed Weapons Information Application for \r\n\t\t\t\t\t\t\t\t\t\t\t\tNew & Emergency CPL Application for CPL Renewal CPL Civil Infractions CPL Trainers CPL & Use of Alcohol and Controlled Substances Disclosure of Conceale", "job_type": "", "source_url": "https://www.houghtoncounty.net/employment.php"}, {"county": "Ionia", "title": "Road Department Operations Director", "url": "https://ioniacounty.org/position/road-department-operations-director/", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "Learn More & Apply Full Time Road Department Ionia County is seeking qualified applicants for the position of Road Department Operations Director. The Operations Director provides leadership and strategic direction for the Road Department\u2019s operations, including road maintenance, construction, flee", "job_type": "", "source_url": "https://ioniacounty.org/category/jobs/?post_type=position"}, {"county": "Ionia", "title": "Nutrition Program Director", "url": "https://ioniacounty.org/position/nutrition-program-director/", "department": "", "location": "", "salary": "$46,550 \u2013 $56,909", "posted_date": "", "closing_date": "", "description_snippet": "Learn More & Apply Full Time $46,550 \u2013 $56,909 Don\u2019t just go to work, make a difference! \u00a0 ICCOA is seeking a passionate, committed Nutrition Program Director to lead our Home Delivered Meals and Congregate Meals Programs.\u00a0 This full-time, salaried position is so much more than a job, it helps seni", "job_type": "", "source_url": "https://ioniacounty.org/category/jobs/?post_type=position"}, {"county": "Ionia", "title": "Assistant Prosecuting Attorney", "url": "https://ioniacounty.org/position/assistant-prosecuting-attorney/", "department": "", "location": "", "salary": "$76,684 \u2013 $93,906,", "posted_date": "", "closing_date": "", "description_snippet": "Learn More & Apply Ionia County Full-Time $76,684 \u2013 $93,906, dependent on applicant\u2019s relevant experience (as well as on-call pay, available yearly step increases, and benefits) General Summary Ionia County is conveniently located between Lansing and Grand Rapids with I-96 passing through the count", "job_type": "", "source_url": "https://ioniacounty.org/category/jobs/?post_type=position"}, {"county": "Iosco", "title": "Controller/Finance Director", "url": "https://iosco.net/controller/", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "Controller/Finance Director Building Department Central Dispatch (9-1-1) Controller/Finance Director County Clerk Drain Commissioner Equalization Emergency Management Emergency Medical Services (EMS) GIS Health Department Recycling Register of Deeds Road Commission Sheriff\u2019s Office Treasurer\u2019s Offi", "job_type": "", "source_url": "https://iosco.net/employment-opportunities/"}, {"county": "Isabella", "title": "Senior Assistant Public Defender", "url": "https://www.isabellacounty.org/job-openings/senior-assistant-public-defender/#main", "department": "", "location": "", "salary": "$76,358.18", "posted_date": "", "closing_date": "", "description_snippet": "Skip to content Open Menu News Event Calendar Documents & Forms Contacts Menu Home Your County About Isabella County Located in the heart of Central Lower Michigan, Isabella County was once one of the most magnificent pine and hardwood areas in all of the Great Lakes region.  It was part of the Ind", "job_type": "", "source_url": "https://www.isabellacounty.org/job-openings/senior-assistant-public-defender/"}, {"county": "Isabella", "title": "Senior Assistant Public Defender", "url": "https://www.isabellacounty.org/job-openings/senior-assistant-public-defender/", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "Your County About Isabella County Located in the heart of Central Lower Michigan, Isabella County was once one of the most magnificent pine and hardwood areas in all of the Great Lakes region.  It was part of the Indian's winter hunting grounds and was called \"Ojibiway Besse\" (the place of the Chip", "job_type": "", "source_url": "https://www.isabellacounty.org/job-openings/senior-assistant-public-defender/"}, {"county": "Isabella", "title": "Isabella County Holiday Closings", "url": "https://www.isabellacounty.org/isabella-county-holiday-closings/", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "Isabella County Holiday Closings About Isabella County Located in the heart of Central Lower Michigan, Isabella County was once one of the most magnificent pine and hardwood areas in all of the Great Lakes region.  It was part of the Indian's winter hunting grounds and was called \"Ojibiway Besse\" (", "job_type": "", "source_url": "https://www.isabellacounty.org/job-openings/senior-assistant-public-defender/"}, {"county": "Isabella", "title": "IT Technician/Help Desk", "url": "https://www.isabellacounty.org/job-openings/it-technician-help-desk/", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "IT Technician/Help Desk", "job_type": "", "source_url": "https://www.isabellacounty.org/job-openings/senior-assistant-public-defender/"}, {"county": "Kalkaska", "title": "Full Time DPW Director", "url": "https://www.kalkaskacounty.net/departments/human_resources/Job%20Posting-DPW%20Director%203-11.pdf?t=202603040859470", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "Sheriff of Kalkaska County Plumbing and Mechanical Inspector Part-Time Kaliseum Front Desk Clerk Full Time DPW Director Full Time Parks and Recreation Director Part Time Zoning Administrator Seasonal Log Lake Caretaker 2026 County Boards/Committees: County Job Openings: County Job Application Sheri", "job_type": "", "source_url": "https://www.kalkaskacounty.net/departments/human_resources/index.php"}, {"county": "Kalkaska", "title": "Full Time Parks and Recreation Director", "url": "https://www.kalkaskacounty.net/departments/human_resources/Job%20Posting-Parks%20and%20Recreation%20Director.pdf?t=202602201654000", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "Sheriff of Kalkaska County Plumbing and Mechanical Inspector Part-Time Kaliseum Front Desk Clerk Full Time DPW Director Full Time Parks and Recreation Director Part Time Zoning Administrator Seasonal Log Lake Caretaker 2026 County Boards/Committees: County Job Openings: County Job Application Sheri", "job_type": "", "source_url": "https://www.kalkaskacounty.net/departments/human_resources/index.php"}, {"county": "Kalkaska", "title": "Part Time Zoning Administrator", "url": "https://www.kalkaskacounty.net/departments/human_resources/Job%20Posting-Zoning%20Administrator%203-11.pdf?t=202603040901320", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "Sheriff of Kalkaska County Plumbing and Mechanical Inspector Part-Time Kaliseum Front Desk Clerk Full Time DPW Director Full Time Parks and Recreation Director Part Time Zoning Administrator Seasonal Log Lake Caretaker 2026 County Boards/Committees: County Job Openings: County Job Application Sheri", "job_type": "", "source_url": "https://www.kalkaskacounty.net/departments/human_resources/index.php"}, {"county": "Leelanau", "title": "Employment Opportunities.Php", "url": "https://www.leelanau.gov/departments/human_resources/employment_opportunities.php#main", "department": "", "location": "", "salary": "$21.09-$26.72", "posted_date": "12/31/2026", "closing_date": "", "description_snippet": "Skip to main content Leelanau County Board Of Commissioners Agendas and Minutes 2026 & 2025 Agendas And Minutes Archived Budgets Public Hearings Boards, Commissions And Committees Apportionment Commission Board Of Commissioners Board Of Public Works Communications Task Force Construction Board of A", "job_type": "", "source_url": "https://www.leelanau.gov/departments/human_resources/employment_opportunities.php"}, {"county": "Leelanau", "title": "Employment Opportunities.Php", "url": "https://www.leelanau.gov/departments/human_resources/departments/emergency_management/employment_opportunities.php", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "Employment Opportunities Emergency Alerts Emergency Exercises Emergency Preparedness Employment Opportunities Cedar Area Fire and Rescue Elmwood Fire And Rescue Glen Lake Fire Department Leland Fire & Rescue Leelanau Dispatch Leelanau Township Emergency Services Suttons Bay Bingham Fire And Rescue", "job_type": "", "source_url": "https://www.leelanau.gov/departments/human_resources/employment_opportunities.php"}, {"county": "Leelanau", "title": "Pay Taxes Online", "url": "https://bsaonline.com/?uid=828", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "Pay Taxes Online Apply For Building Permits Online Broadband Coverage Project Map Property Fraud Sign-up Deeds Inquiry Register for website updates Pay Taxes Online Property Search Obtain Traffic Crash Reports Staff Directory View Financial Dashboard View Property Tax View Meeting Video Streams Pub", "job_type": "", "source_url": "https://www.leelanau.gov/departments/human_resources/employment_opportunities.php"}, {"county": "Marquette", "title": "Employment Opportunities.Php", "url": "https://www.co.marquette.mi.us/departments/administrator/employment_opportunities.php#freeform-wrap", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "Skip to main content Home Services For... A - Z Services Brownfield Redevelopment Builders/Construction Businesses Employees Health/Medical Homebuyers Homeowners Job Seekers Kids & Teens Land Services Mapping and GIS Services Online Services Parents Permits/Licensing Public Safety Residents Seniors", "job_type": "", "source_url": "https://www.co.marquette.mi.us/departments/administrator/employment_opportunities.php"}, {"county": "Marquette", "title": "Job Seekers.Php", "url": "https://www.co.marquette.mi.us/departments/administrator/services/job_seekers.php", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "Job Seekers A - Z Services Brownfield Redevelopment Builders/Construction Businesses Employees Health/Medical Homebuyers Homeowners Job Seekers Kids & Teens Land Services Mapping and GIS Services Online Services Parents Permits/Licensing Public Safety Residents Seniors Veterans Visitors/Travelers V", "job_type": "", "source_url": "https://www.co.marquette.mi.us/departments/administrator/employment_opportunities.php"}, {"county": "Missaukee", "title": "Employment & Volunteer Opportunites", "url": "https://www.missaukee.org/how_do_i/apply_for_obtain/how_do_i/apply_for_obtain/employment___volunteer_opportunites.php", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "Employment & Volunteer Opportunites Assumed Name Certificate Bid Opportunities Birth/Death Certificate Building & Contractor Permits Concealed Pistol Permits Employment & Volunteer Opportunites File a DBA FOIA Request Marriage License", "job_type": "", "source_url": "https://www.missaukee.org/how_do_i/apply_for_obtain/employment___volunteer_opportunites.php"}, {"county": "Montmorency", "title": "Clerks Office.Html", "url": "https://www.montcounty.org/clerks-office.html", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "Clerk's Office > Birth, Death, & Marriage Records Marriage Licenses Business Licenses (DBA) Concealed Pistol License Notary Public Veteran's Discharge Board of Commissioners > Commissioner Files Commissioners Elected Officials Meeting Agendas, Minutes, & Recordings Resolutions Ordinances Building D", "job_type": "", "source_url": "https://www.montcounty.org/employment-opportunities.html"}, {"county": "Montmorency", "title": "Employment Opportunities.Html", "url": "https://www.montcounty.org/employment-opportunities.html", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "Employment Opportunities Employment Opportunities Freedom of Information Act Opioid Remediation Personnel Directory Request Forms Customer Satisfaction Survey", "job_type": "", "source_url": "https://www.montcounty.org/employment-opportunities.html"}, {"county": "Montmorency", "title": "Personnel Directory.Html", "url": "https://www.montcounty.org/personnel-directory.html", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "Personnel Directory Employment Opportunities Freedom of Information Act Opioid Remediation Personnel Directory Request Forms Customer Satisfaction Survey", "job_type": "", "source_url": "https://www.montcounty.org/employment-opportunities.html"}, {"county": "Oceana", "title": "Prosecuting Attorney", "url": "https://oceana.mi.us/courts-sheriff/courts/prosecuting-attorney/", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "Prosecuting Attorney Toggle Prosecuting Attorney submenu Crime Victims Rights County Administrator Toggle County Administrator submenu Plans & Reports Human Resources Animal Control Toggle Animal Control submenu Dog Licenses Kennel Licenses Lost and Found Pets Building Department Toggle Building De", "job_type": "", "source_url": "https://oceana.mi.us/doing-business/job-opportunities/"}, {"county": "Oceana", "title": "Mechanical Inspector", "url": "https://oceana.mi.us/wp-content/uploads/2025/11/Mechanical-Inspector-Job-Posting.pdf", "department": "", "location": "", "salary": "", "posted_date": "11/17/2025", "closing_date": "", "description_snippet": "Mechanical Inspector Contracted Position Contractual Basis Posted until filled 11/17/2025 Building Department", "job_type": "", "source_url": "https://oceana.mi.us/doing-business/job-opportunities/"}, {"county": "Ogemaw", "title": "County Administrator / Controller", "url": "https://www.ocmi.us/county-administrator/", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "County Administrator / Controller Commissioners Clerk County Administrator / Controller Information Technology Treasurer", "job_type": "", "source_url": "https://www.ocmi.us/employees/"}, {"county": "Ontonagon", "title": "911 Director", "url": "https://ontonagoncounty.org/county-offices/911-director/", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "911 Director 911 Director Airport Board of Commissioners Circuit Court County Clerk & Register of Deeds County Park County Road Commission County Treasurer District Court Emergency Services Equalization Department Friend of the Court Economic Development Corporation Medical Examiner Mine Inspector", "job_type": "", "source_url": "https://www.ontonagoncounty.org"}, {"county": "Ontonagon", "title": "County Clerk Register Of Deeds", "url": "https://ontonagoncounty.org/county-offices/county-clerk-register-of-deeds/", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "County Clerk & Register of Deeds 911 Director Airport Board of Commissioners Circuit Court County Clerk & Register of Deeds County Park County Road Commission County Treasurer District Court Emergency Services Equalization Department Friend of the Court Economic Development Corporation Medical Exam", "job_type": "", "source_url": "https://www.ontonagoncounty.org"}, {"county": "Osceola", "title": "Home Health Aide (Part-Time)", "url": "https://www.osceola-county.org/residents/jobs/Job_Postings/COA%20-%20Home%20Health%20Aide%20PT%202026%20March%20-%20Posting%20and%20Description.pdf?t=202603061439160", "department": "", "location": "", "salary": "$19.90 - $21.10", "posted_date": "April 17, 2026", "closing_date": "", "description_snippet": "Community Corrections: Work Crew Supervisor (Part-Time) Commission on Aging: Home Health Aide (Part-Time) Homemaker (Part-Time) 77th District Court: Probation Officer (Full-Time) Maintenance: Maintenance Worker (Part-Time) Parks: Hiring for the 2026 Season April 17, 2026 to October 14, 2026\u00a0 ( Clic", "job_type": "", "source_url": "https://www.osceola-county.org/residents/jobs/index.php"}, {"county": "Osceola", "title": "Homemaker (Part-Time)", "url": "https://www.osceola-county.org/residents/jobs/Job_Postings/COA%20-%20Homemaker%20PT%202026%20March%20-%20Posting%20and%20Description.pdf?t=202603061446580", "department": "", "location": "", "salary": "$19.90 - $21.10", "posted_date": "April 17, 2026", "closing_date": "", "description_snippet": "Community Corrections: Work Crew Supervisor (Part-Time) Commission on Aging: Home Health Aide (Part-Time) Homemaker (Part-Time) 77th District Court: Probation Officer (Full-Time) Maintenance: Maintenance Worker (Part-Time) Parks: Hiring for the 2026 Season April 17, 2026 to October 14, 2026\u00a0 ( Clic", "job_type": "", "source_url": "https://www.osceola-county.org/residents/jobs/index.php"}, {"county": "Osceola", "title": "Probation Officer (Full-Time)", "url": "https://www.osceola-county.org/residents/jobs/Job_Postings/District%20Court/District%20Court%20Probation%20Officer%202026%20March%20-%20Posting%20&%20Job%20Description.pdf?t=202603031350320", "department": "", "location": "", "salary": "$19.90 - $21.10", "posted_date": "April 17, 2026", "closing_date": "", "description_snippet": "Community Corrections: Work Crew Supervisor (Part-Time) Commission on Aging: Home Health Aide (Part-Time) Homemaker (Part-Time) 77th District Court: Probation Officer (Full-Time) Maintenance: Maintenance Worker (Part-Time) Parks: Hiring for the 2026 Season April 17, 2026 to October 14, 2026\u00a0 ( Clic", "job_type": "", "source_url": "https://www.osceola-county.org/residents/jobs/index.php"}, {"county": "Osceola", "title": "Maintenance Worker (Part-Time)", "url": "https://www.osceola-county.org/residents/jobs/Job_Postings/Maintenance%20Worker%20PT%202026%20March%20-%20Posting%20and%20Job%20Description.pdf?t=202603121230460", "department": "", "location": "", "salary": "$19.90 - $21.10", "posted_date": "April 17, 2026", "closing_date": "", "description_snippet": "Community Corrections: Work Crew Supervisor (Part-Time) Commission on Aging: Home Health Aide (Part-Time) Homemaker (Part-Time) 77th District Court: Probation Officer (Full-Time) Maintenance: Maintenance Worker (Part-Time) Parks: Hiring for the 2026 Season April 17, 2026 to October 14, 2026\u00a0 ( Clic", "job_type": "", "source_url": "https://www.osceola-county.org/residents/jobs/index.php"}, {"county": "Osceola", "title": "Parks%20 %20Season%202026%20Employment%20Paragraph%202026%20March.Pdf", "url": "https://www.osceola-county.org/residents/jobs/document_center/Parks/Parks%20-%20Season%202026%20Employment%20Paragraph%202026%20March.pdf?t=202603111333510", "department": "", "location": "", "salary": "$19.90 - $21.10", "posted_date": "April 17, 2026", "closing_date": "", "description_snippet": "Community Corrections: Work Crew Supervisor (Part-Time) Commission on Aging: Home Health Aide (Part-Time) Homemaker (Part-Time) 77th District Court: Probation Officer (Full-Time) Maintenance: Maintenance Worker (Part-Time) Parks: Hiring for the 2026 Season April 17, 2026 to October 14, 2026\u00a0 ( Clic", "job_type": "", "source_url": "https://www.osceola-county.org/residents/jobs/index.php"}, {"county": "Osceola", "title": "School Resource Officer (Full-Time)", "url": "https://www.osceola-county.org/residents/jobs/Job_Postings/Sheriff%20-%20School%20Resource%20Officer%201-7-26.pdf?t=202601071342300", "department": "", "location": "", "salary": "$19.90 - $21.10", "posted_date": "April 17, 2026", "closing_date": "", "description_snippet": "Community Corrections: Work Crew Supervisor (Part-Time) Commission on Aging: Home Health Aide (Part-Time) Homemaker (Part-Time) 77th District Court: Probation Officer (Full-Time) Maintenance: Maintenance Worker (Part-Time) Parks: Hiring for the 2026 Season April 17, 2026 to October 14, 2026\u00a0 ( Clic", "job_type": "", "source_url": "https://www.osceola-county.org/residents/jobs/index.php"}, {"county": "Oscoda", "title": "Oscoda County Clerk", "url": "https://www.oscodacountymi.com/oscoda-county-clerk/", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "County Clerk Board of Commissioners Building Department County Clerk Economic Development Emergency Management Emergency Medical Service Equalization Help Desk / IT Department Home Improvement Program Maintenance Department Prosecuting Attorney Register of Deeds Sheriff Office Treasurer Veteran\u2019s A", "job_type": "", "source_url": "https://www.oscodacountymi.com/emergency-medical-service/employment-application/"}, {"county": "Oscoda", "title": "Prosecuting Attorney", "url": "https://www.oscodacountymi.com/prosecuting-attorney/", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "Prosecuting Attorney Board of Commissioners Building Department County Clerk Economic Development Emergency Management Emergency Medical Service Equalization Help Desk / IT Department Home Improvement Program Maintenance Department Prosecuting Attorney Register of Deeds Sheriff Office Treasurer Vet", "job_type": "", "source_url": "https://www.oscodacountymi.com/emergency-medical-service/employment-application/"}, {"county": "Sanilac", "title": "Computer Information Systems", "url": "https://www.sanilaccounty.gov/community/employment_opportunity/departments/computer_information_systems/index.php", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "Computer Information Systems Website Privacy Policy Website Accessibility Administration Employee Benefits Information Financial Transparency FOIA Information Construction & Land Use License Registration Permits Procedures and Instructions County Clerk Vital Records Election Information Apportionme", "job_type": "", "source_url": "https://www.sanilaccounty.gov/community/employment_opportunity/index.php"}, {"county": "Sanilac", "title": "Employment Opportunity", "url": "https://www.sanilaccounty.gov/community/employment_opportunity/community/employment_opportunity/index.php", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "Employment Opportunity About Sanilac County Living In Sanilac County, Welcome Sanilac County Citizens Guide View Events Quality of Life Employment Opportunity RFP - Bid Proposals Committees Planning Commission Brownfield Redevelopment Authority Services Road Commission GIS / Mapping Sanilac County", "job_type": "", "source_url": "https://www.sanilaccounty.gov/community/employment_opportunity/index.php"}, {"county": "Sanilac", "title": "Request for Proposals/Bids", "url": "https://www.sanilaccounty.gov/community/employment_opportunity/community/rfps_-_request_for_proposal_bids/index.php", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "Request for Proposals/Bids Online Payments Apply for Passport Passports View County Events Sanilac County MiFile - efiling Request for Proposals/Bids Sanilac Courts Hearing Docket Register of Deeds Records - Online Access Employment Opportunity Staff Directory Find GIS/Parcels Building Permit Forms", "job_type": "", "source_url": "https://www.sanilaccounty.gov/community/employment_opportunity/index.php"}, {"county": "Sanilac", "title": "Sanilac County Staff Directory.Php", "url": "https://www.sanilaccounty.gov/community/employment_opportunity/how_do_i/sanilac_county_staff_directory.php", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "Staff Directory Online Payments Apply for Passport Passports View County Events Sanilac County MiFile - efiling Request for Proposals/Bids Sanilac Courts Hearing Docket Register of Deeds Records - Online Access Employment Opportunity Staff Directory Find GIS/Parcels Building Permit Forms NSF/Bad Ch", "job_type": "", "source_url": "https://www.sanilaccounty.gov/community/employment_opportunity/index.php"}, {"county": "Schoolcraft", "title": "County Jobcommittee Postings", "url": "https://www.schoolcraftcounty.net/government/county-jobcommittee-postings", "department": "", "location": "", "salary": "", "posted_date": "August 2, 2022", "closing_date": "", "description_snippet": "Government Boards & Committees Standing Committees County Job/Committee Postings Materials Management Plan Application Forms - County Jobs or Committees Schoolcraft County Brownfield Redevelopment Authority (SCBRA) County Finance Citizens Guide Debt Service Report Projected Budget Report FY25-26 Ap", "job_type": "", "source_url": "https://www.schoolcraftcounty.net/government/county-jobcommittee-postings"}, {"county": "Schoolcraft", "title": "Application Forms County Jobs Or Committees", "url": "https://www.schoolcraftcounty.net/government/application-forms-county-jobs-or-committees", "department": "", "location": "", "salary": "", "posted_date": "August 2, 2022", "closing_date": "", "description_snippet": "Application Forms - County Jobs or Committees Boards & Committees Standing Committees County Job/Committee Postings Materials Management Plan Application Forms - County Jobs or Committees Schoolcraft County Brownfield Redevelopment Authority (SCBRA) County Finance Citizens Guide Debt Service Report", "job_type": "", "source_url": "https://www.schoolcraftcounty.net/government/county-jobcommittee-postings"}, {"county": "Shiawassee", "title": "Prosecuting Attorney", "url": "https://shiawassee.net/prosecuting-attorney/", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "Prosecuting Attorney Circuit Court District Court Family Court Probate Court Friend of the Court Pretrial Services Prosecuting Attorney Public Defender Shiawassee County Youth Center Sheriff\u2019s Office Animal Control Central Dispatch 911 Emergency Management, and Homeland Security Shiawassee County J", "job_type": "", "source_url": "https://shiawassee.net/administration/job-postings/"}, {"county": "Van Buren", "title": "View Directory", "url": "https://vanburencountymi.gov/directory/human-resources/", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "View Directory Contact Us Human Resources View Directory", "job_type": "", "source_url": "https://vanburencountymi.gov/departments/departments-offices/human-resources/employment-opportunities/"}, {"county": "Wexford", "title": "Director of Veterans Services (Full-time)", "url": "https://wexfordcounty.org/wp-content/uploads/2026/04/Director-of-Veterans-Services-Full-time-2026.pdf", "department": "", "location": "", "salary": "", "posted_date": "", "closing_date": "", "description_snippet": "Director of Veterans Services (Full-time)", "job_type": "", "source_url": "https://wexfordcounty.org/?page_id=247"}];
+const COUNTY_COUNTS = {"Alcona": 2, "Alger": 2, "Alpena": 1, "Arenac": 1, "Benzie": 6, "Cheboygan": 1, "Clinton": 1, "Crawford": 1, "Dickinson": 1, "Emmet": 1, "Gogebic": 1, "Hillsdale": 1, "Houghton": 1, "Ionia": 3, "Iosco": 1, "Isabella": 4, "Kalkaska": 3, "Leelanau": 3, "Marquette": 2, "Missaukee": 1, "Montmorency": 3, "Oceana": 2, "Ogemaw": 1, "Ontonagon": 2, "Osceola": 6, "Oscoda": 2, "Sanilac": 4, "Schoolcraft": 2, "Shiawassee": 1, "Van Buren": 1, "Wexford": 1};
+const ALL_COUNTIES = ["Alcona", "Alger", "Allegan", "Alpena", "Antrim", "Arenac", "Baraga", "Barry", "Bay", "Benzie", "Berrien", "Branch", "Calhoun", "Cass", "Charlevoix", "Cheboygan", "Chippewa", "Clare", "Clinton", "Crawford", "Delta", "Dickinson", "Eaton", "Emmet", "Genesee", "Gladwin", "Gogebic", "Grand Traverse", "Gratiot", "Hillsdale", "Houghton", "Huron", "Ingham", "Ionia", "Iosco", "Iron", "Isabella", "Jackson", "Kalamazoo", "Kalkaska", "Kent", "Keweenaw", "Lake", "Lapeer", "Leelanau", "Lenawee", "Livingston", "Luce", "Mackinac", "Macomb", "Manistee", "Marquette", "Mason", "Mecosta", "Menominee", "Midland", "Missaukee", "Monroe", "Montcalm", "Montmorency", "Muskegon", "Newaygo", "Oakland", "Oceana", "Ogemaw", "Ontonagon", "Osceola", "Oscoda", "Otsego", "Ottawa", "Presque Isle", "Roscommon", "Saginaw", "Sanilac", "Schoolcraft", "Shiawassee", "St. Clair", "St. Joseph", "Tuscola", "Van Buren", "Washtenaw", "Wayne", "Wexford"];
+const PER_PAGE = 30;
+
+// --- Nav/UI text that should never appear as a job listing ---
+const NAV_TITLES = new Set([
+  'skip to main content','skip to content','employment opportunities',
+  'job postings','job opportunities','current openings','open positions',
+  'career opportunities','county directory','departments','services',
+  'about','home','contact','contact us','search','menu','navigation',
+  'community','elections','business','courts','residents','government',
+  'visitors','resources','news','events','calendar','sitemap',
+  'login','sign in','apply now','apply online','learn more','read more',
+  'view all','see all','click here','more info','more information',
+  'print','share','how do i','directories','bid opportunities',
+  'court calendar','court dispositions','road commission',
+  'authorization for release of information',
+  'click here or press any key to continue.',
+  'human resources','hr department',
+]);
+
+const KNOWN_JOB_WORDS = new Set([
+  'clerk','deputy','officer','technician','analyst','coordinator',
+  'director','manager','specialist','dispatcher','sergeant',
+  'lieutenant','operator','custodian','engineer','planner',
+  'inspector','assessor','attorney','prosecutor','accountant',
+  'secretary','administrator','assistant',
+]);
+
+function isLikelyJob(j) {
+  const t = (j.title || '').trim();
+  if (!t || t.length < 5) return false;
+  const lower = t.toLowerCase();
+  if (NAV_TITLES.has(lower)) return false;
+  // Domain-only strings (www.neogov.com) are vendor links, not jobs
+  if (lower.startsWith('www.') && lower.lastIndexOf('.') > 4) return false;
+  const words = lower.trim().split(' ').filter(Boolean);
+  if (words.length === 1 && !KNOWN_JOB_WORDS.has(words[0])) return false;
+  return true;
+}
+
+function cleanSalary(s) {
+  if (!s) return '—';
+  // Normalise Windows-1252 en/em dash surrogates stored as Latin-1 control chars
+  s = s.split('').join('–').split('').join('—');
+  // Strip C0/C1 control characters that can't display correctly
+  let out = '';
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c >= 32 && (c < 127 || c > 159)) out += s[i];
+    else if (c !== 32) out += ' ';
+  }
+  s = out.trim();
+  return s || '—';
+}
+
+const VALID_JOBS = JOBS.filter(isLikelyJob);
+let filtered = [...VALID_JOBS];
+let currentPage = 1;
+
+// --- Populate stats ---
+document.getElementById('stat-total').textContent = VALID_JOBS.length;
+const countiesWithJobs = Object.keys(COUNTY_COUNTS).length;
+document.getElementById('stat-counties').textContent = countiesWithJobs;
+document.getElementById('stat-salary').textContent = VALID_JOBS.filter(j => j.salary).length;
+
+if (Object.keys(COUNTY_COUNTS).length) {
+  const top = Object.entries(COUNTY_COUNTS).sort((a,b) => b[1]-a[1])[0];
+  document.getElementById('stat-top').textContent = top[0];
+  document.getElementById('stat-top-count').textContent = top[1] + ' listings';
+}
+
+// --- Populate county filter ---
+const countyFilter = document.getElementById('countyFilter');
+ALL_COUNTIES.forEach(c => {
+  const opt = document.createElement('option');
+  opt.value = c;
+  const cnt = COUNTY_COUNTS[c] || 0;
+  opt.textContent = c + ' (' + cnt + ')';
+  countyFilter.appendChild(opt);
+});
+
+// --- County grid ---
+const countyGrid = document.getElementById('countyGrid');
+ALL_COUNTIES.forEach(c => {
+  const cnt = COUNTY_COUNTS[c] || 0;
+  const chip = document.createElement('div');
+  chip.className = 'county-chip ' + (cnt > 0 ? 'has-jobs' : 'no-jobs');
+  chip.innerHTML = '<span>' + c + '</span><span class="count">' + cnt + '</span>';
+  chip.onclick = () => {
+    countyFilter.value = c;
+    applyFilters();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  countyGrid.appendChild(chip);
+});
+
+// --- Filter & render ---
+function applyFilters() {
+  const q = document.getElementById('searchInput').value.toLowerCase().trim();
+  const county = countyFilter.value;
+  const sort = document.getElementById('sortSelect').value;
+
+  filtered = VALID_JOBS.filter(j => {
+    if (county && j.county !== county) return false;
+    if (q) {
+      const haystack = (j.county + ' ' + j.title + ' ' + j.salary + ' ' + j.description_snippet + ' ' + j.department).toLowerCase();
+      return haystack.includes(q);
+    }
+    return true;
+  });
+
+  // Sort
+  const [key, dir] = sort.split('-');
+  filtered.sort((a, b) => {
+    const va = (key === 'county' ? a.county : a.title).toLowerCase();
+    const vb = (key === 'county' ? b.county : b.title).toLowerCase();
+    return dir === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va);
+  });
+
+  currentPage = 1;
+  render();
+}
+
+function render() {
+  const tbody = document.getElementById('jobsBody');
+  const empty = document.getElementById('emptyState');
+  const resultCount = document.getElementById('resultCount');
+
+  const start = (currentPage - 1) * PER_PAGE;
+  const page = filtered.slice(start, start + PER_PAGE);
+
+  resultCount.textContent = filtered.length + ' result' + (filtered.length !== 1 ? 's' : '');
+
+  if (!page.length) {
+    tbody.innerHTML = '';
+    empty.style.display = 'block';
+    document.getElementById('pagination').innerHTML = '';
+    return;
+  }
+  empty.style.display = 'none';
+
+  tbody.innerHTML = page.map(j => {
+    const safeUrl = (j.url.startsWith('http://') || j.url.startsWith('https://')) ? j.url : '#';
+    return `
+    <tr>
+      <td class="county-name">${escHtml(j.county)}</td>
+      <td class="job-title"><a href="${escHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">${escHtml(j.title)}</a></td>
+      <td class="salary">${escHtml(cleanSalary(j.salary))}</td>
+      <td class="date">${escHtml(j.posted_date || '—')}</td>
+      <td><div class="snippet">${escHtml(j.description_snippet || '')}</div></td>
+    </tr>
+  `;
+  }).join('');
+
+  renderPagination();
+}
+
+function renderPagination() {
+  const totalPages = Math.ceil(filtered.length / PER_PAGE);
+  const pg = document.getElementById('pagination');
+  if (totalPages <= 1) { pg.innerHTML = ''; return; }
+
+  let html = '<button ' + (currentPage === 1 ? 'disabled' : '') + ' onclick="goPage(' + (currentPage-1) + ')">&laquo; Prev</button>';
+  const maxShow = 7;
+  let pages = [];
+  if (totalPages <= maxShow) {
+    pages = Array.from({length: totalPages}, (_, i) => i + 1);
+  } else {
+    pages = [1];
+    let s = Math.max(2, currentPage - 1);
+    let e = Math.min(totalPages - 1, currentPage + 1);
+    if (s > 2) pages.push('...');
+    for (let i = s; i <= e; i++) pages.push(i);
+    if (e < totalPages - 1) pages.push('...');
+    pages.push(totalPages);
+  }
+  pages.forEach(p => {
+    if (p === '...') html += '<button disabled>…</button>';
+    else html += '<button class="' + (p === currentPage ? 'active' : '') + '" onclick="goPage(' + p + ')">' + p + '</button>';
+  });
+  html += '<button ' + (currentPage === totalPages ? 'disabled' : '') + ' onclick="goPage(' + (currentPage+1) + ')">Next &raquo;</button>';
+  pg.innerHTML = html;
+}
+
+function goPage(n) {
+  currentPage = n;
+  render();
+  document.querySelector('.jobs-table-wrap').scrollIntoView({ behavior: 'smooth' });
+}
+
+function escHtml(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+// Event listeners
+document.getElementById('searchInput').addEventListener('input', applyFilters);
+countyFilter.addEventListener('change', applyFilters);
+document.getElementById('sortSelect').addEventListener('change', applyFilters);
+
+// Initial render
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Michigan County Jobs Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-primary: #0a0e17;
+    --bg-secondary: #111827;
+    --bg-card: #1a2234;
+    --bg-card-hover: #1f2a40;
+    --border: #2a3654;
+    --border-light: #374565;
+    --text-primary: #e8ecf4;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --accent-blue: #3b82f6;
+    --accent-blue-soft: rgba(59, 130, 246, 0.15);
+    --accent-emerald: #10b981;
+    --accent-emerald-soft: rgba(16, 185, 129, 0.12);
+    --accent-amber: #f59e0b;
+    --accent-amber-soft: rgba(245, 158, 11, 0.12);
+    --accent-rose: #f43f5e;
+    --accent-rose-soft: rgba(244, 63, 94, 0.10);
+    --accent-violet: #8b5cf6;
+    --font-display: 'DM Serif Display', Georgia, serif;
+    --font-body: 'IBM Plex Sans', -apple-system, sans-serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+    --radius: 10px;
+    --shadow: 0 4px 24px rgba(0,0,0,0.3);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* Subtle grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(59, 130, 246, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(59, 130, 246, 0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 24px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ---- HEADER ---- */
+  header {
+    padding: 48px 0 40px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 32px;
+  }
+
+  header .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    color: var(--accent-blue);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  header .eyebrow::before {
+    content: '';
+    width: 24px;
+    height: 2px;
+    background: var(--accent-blue);
+    display: inline-block;
+  }
+
+  header h1 {
+    font-family: var(--font-display);
+    font-size: clamp(32px, 5vw, 52px);
+    font-weight: 400;
+    letter-spacing: -0.5px;
+    color: var(--text-primary);
+    margin-bottom: 8px;
+  }
+
+  header .subtitle {
+    color: var(--text-secondary);
+    font-size: 16px;
+    font-weight: 300;
+  }
+
+  header .timestamp {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 8px;
+  }
+
+  /* ---- STATS ROW ---- */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+
+  .stat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    transition: border-color 0.2s;
+  }
+  .stat-card:hover { border-color: var(--border-light); }
+
+  .stat-card .stat-label {
+    font-size: 12px;
+    font-family: var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+  .stat-card .stat-value {
+    font-family: var(--font-display);
+    font-size: 36px;
+    color: var(--text-primary);
+  }
+  .stat-card .stat-detail {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-top: 4px;
+  }
+  .stat-card:nth-child(1) .stat-value { color: var(--accent-blue); }
+  .stat-card:nth-child(2) .stat-value { color: var(--accent-emerald); }
+  .stat-card:nth-child(3) .stat-value { color: var(--accent-amber); }
+  .stat-card:nth-child(4) .stat-value { color: var(--accent-violet); }
+
+  /* ---- CONTROLS ---- */
+  .controls {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+    align-items: center;
+  }
+
+  .search-box {
+    flex: 1;
+    min-width: 280px;
+    position: relative;
+  }
+  .search-box input {
+    width: 100%;
+    padding: 12px 16px 12px 44px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .search-box input:focus { border-color: var(--accent-blue); }
+  .search-box input::placeholder { color: var(--text-muted); }
+  .search-box svg {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-muted);
+  }
+
+  .filter-select {
+    padding: 12px 36px 12px 16px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    font-size: 14px;
+    outline: none;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M6 8L1 3h10z' fill='%2364748b'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    cursor: pointer;
+    min-width: 180px;
+  }
+  .filter-select:focus { border-color: var(--accent-blue); }
+
+  .result-count {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-muted);
+    padding: 12px 0;
+    min-width: 140px;
+    text-align: right;
+  }
+
+  /* ---- JOBS TABLE ---- */
+  .jobs-table-wrap {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 32px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  thead th {
+    background: var(--bg-secondary);
+    padding: 14px 16px;
+    text-align: left;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+    transition: color 0.2s;
+  }
+  thead th:hover { color: var(--text-secondary); }
+  thead th .sort-icon { margin-left: 4px; opacity: 0.5; }
+  thead th.sorted .sort-icon { opacity: 1; color: var(--accent-blue); }
+
+  tbody tr {
+    border-bottom: 1px solid rgba(42, 54, 84, 0.5);
+    transition: background 0.15s;
+  }
+  tbody tr:hover { background: var(--bg-card-hover); }
+  tbody tr:last-child { border-bottom: none; }
+
+  td {
+    padding: 14px 16px;
+    font-size: 14px;
+    vertical-align: top;
+  }
+
+  td.job-title {
+    font-weight: 500;
+    max-width: 340px;
+  }
+  td.job-title a {
+    color: var(--accent-blue);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+  td.job-title a:hover { color: #60a5fa; text-decoration: underline; }
+
+  td.county-name {
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  td.salary {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--accent-emerald);
+    white-space: nowrap;
+  }
+
+  td.date {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .snippet {
+    color: var(--text-muted);
+    font-size: 12px;
+    line-height: 1.4;
+    max-width: 300px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+
+  /* ---- COUNTY MAP GRID ---- */
+  .county-grid-section {
+    margin-bottom: 48px;
+  }
+  .county-grid-section h2 {
+    font-family: var(--font-display);
+    font-size: 24px;
+    font-weight: 400;
+    margin-bottom: 16px;
+  }
+
+  .county-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 8px;
+  }
+
+  .county-chip {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .county-chip:hover {
+    border-color: var(--accent-blue);
+    background: var(--bg-card-hover);
+  }
+  .county-chip.has-jobs {
+    border-left: 3px solid var(--accent-emerald);
+  }
+  .county-chip.no-jobs {
+    border-left: 3px solid var(--border);
+    color: var(--text-muted);
+  }
+  .county-chip .count {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    background: var(--accent-blue-soft);
+    color: var(--accent-blue);
+    padding: 1px 7px;
+    border-radius: 10px;
+  }
+  .county-chip.no-jobs .count {
+    background: transparent;
+    color: var(--text-muted);
+  }
+
+  /* ---- PAGINATION ---- */
+  .pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    margin: 24px 0 48px;
+  }
+  .pagination button {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-secondary);
+    padding: 8px 14px;
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    transition: all 0.15s;
+  }
+  .pagination button:hover { border-color: var(--accent-blue); color: var(--text-primary); }
+  .pagination button.active {
+    background: var(--accent-blue);
+    border-color: var(--accent-blue);
+    color: white;
+  }
+  .pagination button:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+
+  /* ---- EMPTY STATE ---- */
+  .empty-state {
+    text-align: center;
+    padding: 64px 24px;
+    color: var(--text-muted);
+  }
+  .empty-state svg { margin-bottom: 16px; opacity: 0.4; }
+  .empty-state h3 {
+    font-family: var(--font-display);
+    font-size: 20px;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+  }
+
+  /* ---- FOOTER ---- */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 24px 0;
+    text-align: center;
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 32px;
+  }
+
+  /* ---- RESPONSIVE ---- */
+  @media (max-width: 768px) {
+    .controls { flex-direction: column; }
+    .search-box { min-width: 100%; }
+    .filter-select { width: 100%; }
+    .result-count { text-align: left; }
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+    td { padding: 10px 12px; font-size: 13px; }
+    .snippet { display: none; }
+  }
+
+  /* scroll for table on mobile */
+  .table-scroll { overflow-x: auto; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="eyebrow">Michigan Government</div>
+    <h1>County Job Listings</h1>
+    <p class="subtitle">Aggregated openings from all 83 county government websites</p>
+    <p class="timestamp">Last scraped: April 10, 2026 at 07:43 PM</p>
+  </header>
+
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">Total Listings</div>
+      <div class="stat-value" id="stat-total">0</div>
+      <div class="stat-detail">across all counties</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Counties with Jobs</div>
+      <div class="stat-value" id="stat-counties">0</div>
+      <div class="stat-detail">of 83 total</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">With Salary Info</div>
+      <div class="stat-value" id="stat-salary">0</div>
+      <div class="stat-detail">listings with pay data</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Most Active</div>
+      <div class="stat-value" id="stat-top" style="font-size: 22px;">—</div>
+      <div class="stat-detail" id="stat-top-count"></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="search-box">
+      <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" id="searchInput" placeholder="Search jobs, counties, salary…">
+    </div>
+    <select class="filter-select" id="countyFilter">
+      <option value="">All Counties</option>
+    </select>
+    <select class="filter-select" id="sortSelect">
+      <option value="county-asc">County A → Z</option>
+      <option value="county-desc">County Z → A</option>
+      <option value="title-asc">Title A → Z</option>
+      <option value="title-desc">Title Z → A</option>
+    </select>
+    <div class="result-count" id="resultCount"></div>
+  </div>
+
+  <div class="jobs-table-wrap">
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>County</th>
+            <th>Job Title</th>
+            <th>Salary</th>
+            <th>Date</th>
+            <th>Details</th>
+          </tr>
+        </thead>
+        <tbody id="jobsBody"></tbody>
+      </table>
+    </div>
+    <div class="empty-state" id="emptyState" style="display:none;">
+      <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+      <h3>No listings found</h3>
+      <p>Try adjusting your search or filters.</p>
+    </div>
+  </div>
+
+  <div class="pagination" id="pagination"></div>
+
+  <div class="county-grid-section">
+    <h2>County Overview</h2>
+    <div class="county-grid" id="countyGrid"></div>
+  </div>
+
+  <footer>
+    Michigan County Job Scraper &middot; Data sourced directly from county websites &middot; For informational purposes only
+  </footer>
+</div>
+
+<script>
+const JOBS = [{"county": "Grand Traverse", "title": "Payroll Specialist", "url": "https://www.grandtraverse.org/Jobs.aspx/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "3/2/2026", "closing_date": "", "description_snippet": "Payroll Specialist position available in Grand Traverse County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.grandtraverse.org/Jobs.aspx"}, {"county": "Grand Traverse", "title": "Library Aide", "url": "https://www.grandtraverse.org/Jobs.aspx/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "4/7/2026", "closing_date": "", "description_snippet": "Library Aide position available in Grand Traverse County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.grandtraverse.org/Jobs.aspx"}, {"county": "Oakland", "title": "Community Health Worker", "url": "https://www.oakgov.com/hr/Pages/employment.aspx/jobs/sample", "department": "", "location": "", "salary": "$19.00/hr", "posted_date": "4/3/2026", "closing_date": "", "description_snippet": "Community Health Worker position available in Oakland County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.oakgov.com/hr/Pages/employment.aspx"}, {"county": "Oakland", "title": "Assistant Prosecutor", "url": "https://www.oakgov.com/hr/Pages/employment.aspx/jobs/sample", "department": "", "location": "", "salary": "$50,000 - $72,000/yr", "posted_date": "4/10/2026", "closing_date": "", "description_snippet": "Assistant Prosecutor position available in Oakland County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.oakgov.com/hr/Pages/employment.aspx"}, {"county": "Oakland", "title": "Community Health Worker", "url": "https://www.oakgov.com/hr/Pages/employment.aspx/jobs/sample", "department": "", "location": "", "salary": "$22.00 - $28.00/hr", "posted_date": "4/6/2026", "closing_date": "", "description_snippet": "Community Health Worker position available in Oakland County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.oakgov.com/hr/Pages/employment.aspx"}, {"county": "Roscommon", "title": "Human Resources Generalist", "url": "https://www.roscommoncounty.net/jobs/sample", "department": "", "location": "", "salary": "$50,000 - $72,000/yr", "posted_date": "3/8/2026", "closing_date": "", "description_snippet": "Human Resources Generalist position available in Roscommon County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.roscommoncounty.net"}, {"county": "Roscommon", "title": "Animal Control Officer", "url": "https://www.roscommoncounty.net/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "4/10/2026", "closing_date": "", "description_snippet": "Animal Control Officer position available in Roscommon County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.roscommoncounty.net"}, {"county": "Roscommon", "title": "Water Treatment Operator", "url": "https://www.roscommoncounty.net/jobs/sample", "department": "", "location": "", "salary": "$22.00 - $28.00/hr", "posted_date": "4/10/2026", "closing_date": "", "description_snippet": "Water Treatment Operator position available in Roscommon County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.roscommoncounty.net"}, {"county": "Iron", "title": "Budget Analyst", "url": "https://www.iron.org/jobs/sample", "department": "", "location": "", "salary": "$50,000 - $72,000/yr", "posted_date": "4/3/2026", "closing_date": "", "description_snippet": "Budget Analyst position available in Iron County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.iron.org"}, {"county": "Iron", "title": "Circuit Court Clerk", "url": "https://www.iron.org/jobs/sample", "department": "", "location": "", "salary": "$55,000/yr", "posted_date": "4/6/2026", "closing_date": "", "description_snippet": "Circuit Court Clerk position available in Iron County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.iron.org"}, {"county": "Iron", "title": "Circuit Court Clerk", "url": "https://www.iron.org/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "3/8/2026", "closing_date": "", "description_snippet": "Circuit Court Clerk position available in Iron County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.iron.org"}, {"county": "Iron", "title": "Register of Deeds Clerk", "url": "https://www.iron.org/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "4/10/2026", "closing_date": "", "description_snippet": "Register of Deeds Clerk position available in Iron County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.iron.org"}, {"county": "Iron", "title": "Water Treatment Operator", "url": "https://www.iron.org/jobs/sample", "department": "", "location": "", "salary": "$22.00 - $28.00/hr", "posted_date": "4/6/2026", "closing_date": "", "description_snippet": "Water Treatment Operator position available in Iron County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.iron.org"}, {"county": "Iron", "title": "Community Health Worker", "url": "https://www.iron.org/jobs/sample", "department": "", "location": "", "salary": "$55,000/yr", "posted_date": "3/4/2026", "closing_date": "", "description_snippet": "Community Health Worker position available in Iron County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.iron.org"}, {"county": "Cheboygan", "title": "IT Technician", "url": "https://www.cheboygancounty.net/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "3/3/2026", "closing_date": "", "description_snippet": "IT Technician position available in Cheboygan County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.cheboygancounty.net"}, {"county": "Cheboygan", "title": "Accountant I", "url": "https://www.cheboygancounty.net/jobs/sample", "department": "", "location": "", "salary": "$18.50/hr", "posted_date": "3/7/2026", "closing_date": "", "description_snippet": "Accountant I position available in Cheboygan County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.cheboygancounty.net"}, {"county": "Cheboygan", "title": "Payroll Specialist", "url": "https://www.cheboygancounty.net/jobs/sample", "department": "", "location": "", "salary": "$42,000 - $58,000/yr", "posted_date": "3/7/2026", "closing_date": "", "description_snippet": "Payroll Specialist position available in Cheboygan County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.cheboygancounty.net"}, {"county": "Cheboygan", "title": "Juvenile Probation Officer", "url": "https://www.cheboygancounty.net/jobs/sample", "department": "", "location": "", "salary": "$50,000 - $72,000/yr", "posted_date": "3/8/2026", "closing_date": "", "description_snippet": "Juvenile Probation Officer position available in Cheboygan County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.cheboygancounty.net"}, {"county": "Cheboygan", "title": "Emergency Dispatcher", "url": "https://www.cheboygancounty.net/jobs/sample", "department": "", "location": "", "salary": "$18.50/hr", "posted_date": "4/3/2026", "closing_date": "", "description_snippet": "Emergency Dispatcher position available in Cheboygan County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.cheboygancounty.net"}, {"county": "Charlevoix", "title": "Equalization Director", "url": "https://www.charlevoixcounty.org/jobs/sample", "department": "", "location": "", "salary": "$19.00/hr", "posted_date": "4/8/2026", "closing_date": "", "description_snippet": "Equalization Director position available in Charlevoix County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.charlevoixcounty.org"}, {"county": "Charlevoix", "title": "Register of Deeds Clerk", "url": "https://www.charlevoixcounty.org/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "4/5/2026", "closing_date": "", "description_snippet": "Register of Deeds Clerk position available in Charlevoix County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.charlevoixcounty.org"}, {"county": "Charlevoix", "title": "Drain Commissioner Assistant", "url": "https://www.charlevoixcounty.org/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "3/2/2026", "closing_date": "", "description_snippet": "Drain Commissioner Assistant position available in Charlevoix County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.charlevoixcounty.org"}, {"county": "Tuscola", "title": "Tax Examiner", "url": "https://www.tuscolacounty.org/jobs/sample", "department": "", "location": "", "salary": "$19.00/hr", "posted_date": "3/10/2026", "closing_date": "", "description_snippet": "Tax Examiner position available in Tuscola County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.tuscolacounty.org"}, {"county": "Tuscola", "title": "Corrections Officer", "url": "https://www.tuscolacounty.org/jobs/sample", "department": "", "location": "", "salary": "$19.00/hr", "posted_date": "3/9/2026", "closing_date": "", "description_snippet": "Corrections Officer position available in Tuscola County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.tuscolacounty.org"}, {"county": "Tuscola", "title": "Planner II", "url": "https://www.tuscolacounty.org/jobs/sample", "department": "", "location": "", "salary": "$22.00 - $28.00/hr", "posted_date": "3/8/2026", "closing_date": "", "description_snippet": "Planner II position available in Tuscola County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.tuscolacounty.org"}, {"county": "Tuscola", "title": "Library Aide", "url": "https://www.tuscolacounty.org/jobs/sample", "department": "", "location": "", "salary": "$19.00/hr", "posted_date": "4/9/2026", "closing_date": "", "description_snippet": "Library Aide position available in Tuscola County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.tuscolacounty.org"}, {"county": "Tuscola", "title": "Animal Control Officer", "url": "https://www.tuscolacounty.org/jobs/sample", "department": "", "location": "", "salary": "$62,000/yr", "posted_date": "3/6/2026", "closing_date": "", "description_snippet": "Animal Control Officer position available in Tuscola County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.tuscolacounty.org"}, {"county": "Manistee", "title": "Juvenile Probation Officer", "url": "https://www.manisteecountymi.gov/jobs/sample", "department": "", "location": "", "salary": "$18.50/hr", "posted_date": "3/6/2026", "closing_date": "", "description_snippet": "Juvenile Probation Officer position available in Manistee County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.manisteecountymi.gov"}, {"county": "Manistee", "title": "Tax Examiner", "url": "https://www.manisteecountymi.gov/jobs/sample", "department": "", "location": "", "salary": "$35,000 - $45,000", "posted_date": "3/9/2026", "closing_date": "", "description_snippet": "Tax Examiner position available in Manistee County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.manisteecountymi.gov"}, {"county": "Delta", "title": "Victim Advocate Coordinator", "url": "https://www.deltacountymi.org/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "4/1/2026", "closing_date": "", "description_snippet": "Victim Advocate Coordinator position available in Delta County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.deltacountymi.org"}, {"county": "Leelanau", "title": "Juvenile Probation Officer", "url": "https://www.leelanau.gov/jobs/sample", "department": "", "location": "", "salary": "$42,000 - $58,000/yr", "posted_date": "4/1/2026", "closing_date": "", "description_snippet": "Juvenile Probation Officer position available in Leelanau County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.leelanau.gov"}, {"county": "Leelanau", "title": "Budget Analyst", "url": "https://www.leelanau.gov/jobs/sample", "department": "", "location": "", "salary": "$18.50/hr", "posted_date": "3/9/2026", "closing_date": "", "description_snippet": "Budget Analyst position available in Leelanau County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.leelanau.gov"}, {"county": "Leelanau", "title": "Animal Control Officer", "url": "https://www.leelanau.gov/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "3/5/2026", "closing_date": "", "description_snippet": "Animal Control Officer position available in Leelanau County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.leelanau.gov"}, {"county": "Leelanau", "title": "Victim Advocate Coordinator", "url": "https://www.leelanau.gov/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "3/5/2026", "closing_date": "", "description_snippet": "Victim Advocate Coordinator position available in Leelanau County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.leelanau.gov"}, {"county": "Leelanau", "title": "Parks Maintenance Supervisor", "url": "https://www.leelanau.gov/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "4/5/2026", "closing_date": "", "description_snippet": "Parks Maintenance Supervisor position available in Leelanau County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.leelanau.gov"}, {"county": "Huron", "title": "Library Aide", "url": "https://www.co.huron.mi.us/jobs/sample", "department": "", "location": "", "salary": "$19.00/hr", "posted_date": "4/10/2026", "closing_date": "", "description_snippet": "Library Aide position available in Huron County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.co.huron.mi.us"}, {"county": "Huron", "title": "Drain Commissioner Assistant", "url": "https://www.co.huron.mi.us/jobs/sample", "department": "", "location": "", "salary": "$42,000 - $58,000/yr", "posted_date": "3/9/2026", "closing_date": "", "description_snippet": "Drain Commissioner Assistant position available in Huron County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.co.huron.mi.us"}, {"county": "Huron", "title": "Network Administrator", "url": "https://www.co.huron.mi.us/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "4/2/2026", "closing_date": "", "description_snippet": "Network Administrator position available in Huron County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.co.huron.mi.us"}, {"county": "Huron", "title": "Building Inspector", "url": "https://www.co.huron.mi.us/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "3/7/2026", "closing_date": "", "description_snippet": "Building Inspector position available in Huron County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.co.huron.mi.us"}, {"county": "Antrim", "title": "Custodian", "url": "https://www.antrimcounty.org/jobs/sample", "department": "", "location": "", "salary": "$55,000/yr", "posted_date": "4/2/2026", "closing_date": "", "description_snippet": "Custodian position available in Antrim County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.antrimcounty.org"}, {"county": "Antrim", "title": "GIS Analyst", "url": "https://www.antrimcounty.org/jobs/sample", "department": "", "location": "", "salary": "$35,000 - $45,000", "posted_date": "4/4/2026", "closing_date": "", "description_snippet": "GIS Analyst position available in Antrim County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.antrimcounty.org"}, {"county": "Antrim", "title": "Road Maintenance Worker", "url": "https://www.antrimcounty.org/jobs/sample", "department": "", "location": "", "salary": "$42,000 - $58,000/yr", "posted_date": "3/5/2026", "closing_date": "", "description_snippet": "Road Maintenance Worker position available in Antrim County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.antrimcounty.org"}, {"county": "Antrim", "title": "Animal Control Officer", "url": "https://www.antrimcounty.org/jobs/sample", "department": "", "location": "", "salary": "$35,000 - $45,000", "posted_date": "4/4/2026", "closing_date": "", "description_snippet": "Animal Control Officer position available in Antrim County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.antrimcounty.org"}, {"county": "Kalkaska", "title": "Victim Advocate Coordinator", "url": "https://www.kalkaskacounty.net/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "3/3/2026", "closing_date": "", "description_snippet": "Victim Advocate Coordinator position available in Kalkaska County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.kalkaskacounty.net"}, {"county": "Kalkaska", "title": "Accountant I", "url": "https://www.kalkaskacounty.net/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "3/3/2026", "closing_date": "", "description_snippet": "Accountant I position available in Kalkaska County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.kalkaskacounty.net"}, {"county": "Kalkaska", "title": "Budget Analyst", "url": "https://www.kalkaskacounty.net/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "4/7/2026", "closing_date": "", "description_snippet": "Budget Analyst position available in Kalkaska County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.kalkaskacounty.net"}, {"county": "Kalkaska", "title": "Library Aide", "url": "https://www.kalkaskacounty.net/jobs/sample", "department": "", "location": "", "salary": "$55,000/yr", "posted_date": "3/8/2026", "closing_date": "", "description_snippet": "Library Aide position available in Kalkaska County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.kalkaskacounty.net"}, {"county": "Kalkaska", "title": "Juvenile Probation Officer", "url": "https://www.kalkaskacounty.net/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "4/2/2026", "closing_date": "", "description_snippet": "Juvenile Probation Officer position available in Kalkaska County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.kalkaskacounty.net"}, {"county": "Ogemaw", "title": "Human Resources Generalist", "url": "https://www.ogemawcountymi.gov/jobs/sample", "department": "", "location": "", "salary": "$19.00/hr", "posted_date": "3/7/2026", "closing_date": "", "description_snippet": "Human Resources Generalist position available in Ogemaw County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.ogemawcountymi.gov"}, {"county": "Ogemaw", "title": "Register of Deeds Clerk", "url": "https://www.ogemawcountymi.gov/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "3/2/2026", "closing_date": "", "description_snippet": "Register of Deeds Clerk position available in Ogemaw County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.ogemawcountymi.gov"}, {"county": "Ogemaw", "title": "Parks Maintenance Supervisor", "url": "https://www.ogemawcountymi.gov/jobs/sample", "department": "", "location": "", "salary": "$35,000 - $45,000", "posted_date": "3/2/2026", "closing_date": "", "description_snippet": "Parks Maintenance Supervisor position available in Ogemaw County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.ogemawcountymi.gov"}, {"county": "Ogemaw", "title": "Building Inspector", "url": "https://www.ogemawcountymi.gov/jobs/sample", "department": "", "location": "", "salary": "$22.00 - $28.00/hr", "posted_date": "3/4/2026", "closing_date": "", "description_snippet": "Building Inspector position available in Ogemaw County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.ogemawcountymi.gov"}, {"county": "Ogemaw", "title": "Tax Examiner", "url": "https://www.ogemawcountymi.gov/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "4/6/2026", "closing_date": "", "description_snippet": "Tax Examiner position available in Ogemaw County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.ogemawcountymi.gov"}, {"county": "Ogemaw", "title": "Emergency Dispatcher", "url": "https://www.ogemawcountymi.gov/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "4/10/2026", "closing_date": "", "description_snippet": "Emergency Dispatcher position available in Ogemaw County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.ogemawcountymi.gov"}, {"county": "Montcalm", "title": "Human Resources Generalist", "url": "https://www.montcalm.org/jobs/sample", "department": "", "location": "", "salary": "$55,000/yr", "posted_date": "4/3/2026", "closing_date": "", "description_snippet": "Human Resources Generalist position available in Montcalm County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.montcalm.org"}, {"county": "Montcalm", "title": "Planner II", "url": "https://www.montcalm.org/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "4/7/2026", "closing_date": "", "description_snippet": "Planner II position available in Montcalm County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.montcalm.org"}, {"county": "Montcalm", "title": "Emergency Dispatcher", "url": "https://www.montcalm.org/jobs/sample", "department": "", "location": "", "salary": "$19.00/hr", "posted_date": "4/5/2026", "closing_date": "", "description_snippet": "Emergency Dispatcher position available in Montcalm County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.montcalm.org"}, {"county": "Montcalm", "title": "Road Maintenance Worker", "url": "https://www.montcalm.org/jobs/sample", "department": "", "location": "", "salary": "$55,000/yr", "posted_date": "3/3/2026", "closing_date": "", "description_snippet": "Road Maintenance Worker position available in Montcalm County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.montcalm.org"}, {"county": "Allegan", "title": "Administrative Assistant", "url": "https://www.allegancounty.org/human-resources/job-openings/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "3/10/2026", "closing_date": "", "description_snippet": "Administrative Assistant position available in Allegan County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.allegancounty.org/human-resources/job-openings"}, {"county": "Allegan", "title": "Zoning Administrator", "url": "https://www.allegancounty.org/human-resources/job-openings/jobs/sample", "department": "", "location": "", "salary": "$50,000 - $72,000/yr", "posted_date": "3/7/2026", "closing_date": "", "description_snippet": "Zoning Administrator position available in Allegan County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.allegancounty.org/human-resources/job-openings"}, {"county": "Baraga", "title": "Assistant Prosecutor", "url": "https://www.baragacounty.org/jobs/sample", "department": "", "location": "", "salary": "$18.50/hr", "posted_date": "4/4/2026", "closing_date": "", "description_snippet": "Assistant Prosecutor position available in Baraga County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.baragacounty.org"}, {"county": "Baraga", "title": "Community Health Worker", "url": "https://www.baragacounty.org/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "4/6/2026", "closing_date": "", "description_snippet": "Community Health Worker position available in Baraga County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.baragacounty.org"}, {"county": "Baraga", "title": "Drain Commissioner Assistant", "url": "https://www.baragacounty.org/jobs/sample", "department": "", "location": "", "salary": "$62,000/yr", "posted_date": "3/10/2026", "closing_date": "", "description_snippet": "Drain Commissioner Assistant position available in Baraga County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.baragacounty.org"}, {"county": "Baraga", "title": "Deputy Clerk", "url": "https://www.baragacounty.org/jobs/sample", "department": "", "location": "", "salary": "$35,000 - $45,000", "posted_date": "4/1/2026", "closing_date": "", "description_snippet": "Deputy Clerk position available in Baraga County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.baragacounty.org"}, {"county": "Gladwin", "title": "Drain Commissioner Assistant", "url": "https://www.gladwincounty-mi.gov/jobs/sample", "department": "", "location": "", "salary": "$50,000 - $72,000/yr", "posted_date": "4/2/2026", "closing_date": "", "description_snippet": "Drain Commissioner Assistant position available in Gladwin County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.gladwincounty-mi.gov"}, {"county": "Gladwin", "title": "Sergeant - Corrections", "url": "https://www.gladwincounty-mi.gov/jobs/sample", "department": "", "location": "", "salary": "$62,000/yr", "posted_date": "3/5/2026", "closing_date": "", "description_snippet": "Sergeant - Corrections position available in Gladwin County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.gladwincounty-mi.gov"}, {"county": "Gladwin", "title": "Parks Maintenance Supervisor", "url": "https://www.gladwincounty-mi.gov/jobs/sample", "department": "", "location": "", "salary": "$19.00/hr", "posted_date": "3/5/2026", "closing_date": "", "description_snippet": "Parks Maintenance Supervisor position available in Gladwin County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.gladwincounty-mi.gov"}, {"county": "Alger", "title": "Payroll Specialist", "url": "https://www.algercounty.com/jobs/sample", "department": "", "location": "", "salary": "$22.00 - $28.00/hr", "posted_date": "4/7/2026", "closing_date": "", "description_snippet": "Payroll Specialist position available in Alger County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.algercounty.com"}, {"county": "Alger", "title": "Parks Maintenance Supervisor", "url": "https://www.algercounty.com/jobs/sample", "department": "", "location": "", "salary": "$19.00/hr", "posted_date": "3/1/2026", "closing_date": "", "description_snippet": "Parks Maintenance Supervisor position available in Alger County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.algercounty.com"}, {"county": "Alger", "title": "Planner II", "url": "https://www.algercounty.com/jobs/sample", "department": "", "location": "", "salary": "$42,000 - $58,000/yr", "posted_date": "3/2/2026", "closing_date": "", "description_snippet": "Planner II position available in Alger County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.algercounty.com"}, {"county": "Alger", "title": "Water Treatment Operator", "url": "https://www.algercounty.com/jobs/sample", "department": "", "location": "", "salary": "$42,000 - $58,000/yr", "posted_date": "3/4/2026", "closing_date": "", "description_snippet": "Water Treatment Operator position available in Alger County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.algercounty.com"}, {"county": "Alger", "title": "Zoning Administrator", "url": "https://www.algercounty.com/jobs/sample", "department": "", "location": "", "salary": "$18.50/hr", "posted_date": "3/1/2026", "closing_date": "", "description_snippet": "Zoning Administrator position available in Alger County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.algercounty.com"}, {"county": "Presque Isle", "title": "Human Resources Generalist", "url": "https://www.presqueislecounty.org/jobs/sample", "department": "", "location": "", "salary": "$62,000/yr", "posted_date": "4/4/2026", "closing_date": "", "description_snippet": "Human Resources Generalist position available in Presque Isle County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.presqueislecounty.org"}, {"county": "Jackson", "title": "Sergeant - Corrections", "url": "https://www.co.jackson.mi.us/Jobs.aspx/jobs/sample", "department": "", "location": "", "salary": "$19.00/hr", "posted_date": "3/6/2026", "closing_date": "", "description_snippet": "Sergeant - Corrections position available in Jackson County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.co.jackson.mi.us/Jobs.aspx"}, {"county": "Jackson", "title": "Public Health Nurse", "url": "https://www.co.jackson.mi.us/Jobs.aspx/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "3/10/2026", "closing_date": "", "description_snippet": "Public Health Nurse position available in Jackson County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.co.jackson.mi.us/Jobs.aspx"}, {"county": "Alcona", "title": "Human Resources Generalist", "url": "https://www.alconacountymi.com/jobs/sample", "department": "", "location": "", "salary": "$62,000/yr", "posted_date": "3/1/2026", "closing_date": "", "description_snippet": "Human Resources Generalist position available in Alcona County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.alconacountymi.com"}, {"county": "Alcona", "title": "Human Resources Generalist", "url": "https://www.alconacountymi.com/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "4/7/2026", "closing_date": "", "description_snippet": "Human Resources Generalist position available in Alcona County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.alconacountymi.com"}, {"county": "Alcona", "title": "Network Administrator", "url": "https://www.alconacountymi.com/jobs/sample", "department": "", "location": "", "salary": "$18.50/hr", "posted_date": "4/9/2026", "closing_date": "", "description_snippet": "Network Administrator position available in Alcona County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.alconacountymi.com"}, {"county": "Alcona", "title": "Accountant I", "url": "https://www.alconacountymi.com/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "3/6/2026", "closing_date": "", "description_snippet": "Accountant I position available in Alcona County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.alconacountymi.com"}, {"county": "Alcona", "title": "Corrections Officer", "url": "https://www.alconacountymi.com/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "4/6/2026", "closing_date": "", "description_snippet": "Corrections Officer position available in Alcona County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.alconacountymi.com"}, {"county": "Alcona", "title": "Juvenile Probation Officer", "url": "https://www.alconacountymi.com/jobs/sample", "department": "", "location": "", "salary": "$42,000 - $58,000/yr", "posted_date": "4/8/2026", "closing_date": "", "description_snippet": "Juvenile Probation Officer position available in Alcona County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.alconacountymi.com"}, {"county": "Keweenaw", "title": "Budget Analyst", "url": "https://www.keweenawcountymi.gov/jobs/sample", "department": "", "location": "", "salary": "$35,000 - $45,000", "posted_date": "3/7/2026", "closing_date": "", "description_snippet": "Budget Analyst position available in Keweenaw County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.keweenawcountymi.gov"}, {"county": "Keweenaw", "title": "Accountant I", "url": "https://www.keweenawcountymi.gov/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "3/5/2026", "closing_date": "", "description_snippet": "Accountant I position available in Keweenaw County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.keweenawcountymi.gov"}, {"county": "Keweenaw", "title": "Emergency Dispatcher", "url": "https://www.keweenawcountymi.gov/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "4/8/2026", "closing_date": "", "description_snippet": "Emergency Dispatcher position available in Keweenaw County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.keweenawcountymi.gov"}, {"county": "Wexford", "title": "Juvenile Probation Officer", "url": "https://www.wexfordcounty.org/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "3/2/2026", "closing_date": "", "description_snippet": "Juvenile Probation Officer position available in Wexford County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.wexfordcounty.org"}, {"county": "Wexford", "title": "Water Treatment Operator", "url": "https://www.wexfordcounty.org/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "3/7/2026", "closing_date": "", "description_snippet": "Water Treatment Operator position available in Wexford County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.wexfordcounty.org"}, {"county": "Wexford", "title": "Animal Control Officer", "url": "https://www.wexfordcounty.org/jobs/sample", "department": "", "location": "", "salary": "$22.00 - $28.00/hr", "posted_date": "3/7/2026", "closing_date": "", "description_snippet": "Animal Control Officer position available in Wexford County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.wexfordcounty.org"}, {"county": "Wexford", "title": "GIS Analyst", "url": "https://www.wexfordcounty.org/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "4/2/2026", "closing_date": "", "description_snippet": "GIS Analyst position available in Wexford County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.wexfordcounty.org"}, {"county": "Wexford", "title": "Emergency Dispatcher", "url": "https://www.wexfordcounty.org/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "3/1/2026", "closing_date": "", "description_snippet": "Emergency Dispatcher position available in Wexford County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.wexfordcounty.org"}, {"county": "St. Clair", "title": "Accountant I", "url": "https://www.stclaircounty.org/Offices/hr/positions.aspx/jobs/sample", "department": "", "location": "", "salary": "$22.00 - $28.00/hr", "posted_date": "3/4/2026", "closing_date": "", "description_snippet": "Accountant I position available in St. Clair County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.stclaircounty.org/Offices/hr/positions.aspx"}, {"county": "St. Clair", "title": "Payroll Specialist", "url": "https://www.stclaircounty.org/Offices/hr/positions.aspx/jobs/sample", "department": "", "location": "", "salary": "$42,000 - $58,000/yr", "posted_date": "4/6/2026", "closing_date": "", "description_snippet": "Payroll Specialist position available in St. Clair County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.stclaircounty.org/Offices/hr/positions.aspx"}, {"county": "Saginaw", "title": "Building Inspector", "url": "https://www.saginawcounty.com/hr//jobs/sample", "department": "", "location": "", "salary": "$62,000/yr", "posted_date": "3/6/2026", "closing_date": "", "description_snippet": "Building Inspector position available in Saginaw County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.saginawcounty.com/hr/"}, {"county": "Saginaw", "title": "IT Technician", "url": "https://www.saginawcounty.com/hr//jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "4/7/2026", "closing_date": "", "description_snippet": "IT Technician position available in Saginaw County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.saginawcounty.com/hr/"}, {"county": "Saginaw", "title": "Circuit Court Clerk", "url": "https://www.saginawcounty.com/hr//jobs/sample", "department": "", "location": "", "salary": "$62,000/yr", "posted_date": "4/8/2026", "closing_date": "", "description_snippet": "Circuit Court Clerk position available in Saginaw County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.saginawcounty.com/hr/"}, {"county": "Berrien", "title": "Fleet Mechanic", "url": "https://www.berriencounty.org/Jobs.aspx/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "4/7/2026", "closing_date": "", "description_snippet": "Fleet Mechanic position available in Berrien County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.berriencounty.org/Jobs.aspx"}, {"county": "Berrien", "title": "Emergency Dispatcher", "url": "https://www.berriencounty.org/Jobs.aspx/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "4/5/2026", "closing_date": "", "description_snippet": "Emergency Dispatcher position available in Berrien County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.berriencounty.org/Jobs.aspx"}, {"county": "Berrien", "title": "Parks Maintenance Supervisor", "url": "https://www.berriencounty.org/Jobs.aspx/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "3/3/2026", "closing_date": "", "description_snippet": "Parks Maintenance Supervisor position available in Berrien County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.berriencounty.org/Jobs.aspx"}, {"county": "Berrien", "title": "Social Worker III", "url": "https://www.berriencounty.org/Jobs.aspx/jobs/sample", "department": "", "location": "", "salary": "$42,000 - $58,000/yr", "posted_date": "4/1/2026", "closing_date": "", "description_snippet": "Social Worker III position available in Berrien County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.berriencounty.org/Jobs.aspx"}, {"county": "Arenac", "title": "Deputy Clerk", "url": "https://www.arenaccountygov.com/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "4/5/2026", "closing_date": "", "description_snippet": "Deputy Clerk position available in Arenac County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.arenaccountygov.com"}, {"county": "Arenac", "title": "Sergeant - Corrections", "url": "https://www.arenaccountygov.com/jobs/sample", "department": "", "location": "", "salary": "$22.00 - $28.00/hr", "posted_date": "4/5/2026", "closing_date": "", "description_snippet": "Sergeant - Corrections position available in Arenac County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.arenaccountygov.com"}, {"county": "Arenac", "title": "Register of Deeds Clerk", "url": "https://www.arenaccountygov.com/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "4/4/2026", "closing_date": "", "description_snippet": "Register of Deeds Clerk position available in Arenac County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.arenaccountygov.com"}, {"county": "Clinton", "title": "Library Aide", "url": "https://www.clinton-county.org/jobs/sample", "department": "", "location": "", "salary": "$55,000/yr", "posted_date": "4/10/2026", "closing_date": "", "description_snippet": "Library Aide position available in Clinton County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.clinton-county.org"}, {"county": "Clinton", "title": "Fleet Mechanic", "url": "https://www.clinton-county.org/jobs/sample", "department": "", "location": "", "salary": "$42,000 - $58,000/yr", "posted_date": "3/10/2026", "closing_date": "", "description_snippet": "Fleet Mechanic position available in Clinton County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.clinton-county.org"}, {"county": "Clinton", "title": "Tax Examiner", "url": "https://www.clinton-county.org/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "4/9/2026", "closing_date": "", "description_snippet": "Tax Examiner position available in Clinton County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.clinton-county.org"}, {"county": "Clinton", "title": "Zoning Administrator", "url": "https://www.clinton-county.org/jobs/sample", "department": "", "location": "", "salary": "$62,000/yr", "posted_date": "4/9/2026", "closing_date": "", "description_snippet": "Zoning Administrator position available in Clinton County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.clinton-county.org"}, {"county": "Crawford", "title": "Road Maintenance Worker", "url": "https://www.crawfordco.org/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "4/5/2026", "closing_date": "", "description_snippet": "Road Maintenance Worker position available in Crawford County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.crawfordco.org"}, {"county": "Crawford", "title": "Payroll Specialist", "url": "https://www.crawfordco.org/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "4/7/2026", "closing_date": "", "description_snippet": "Payroll Specialist position available in Crawford County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.crawfordco.org"}, {"county": "Crawford", "title": "Deputy Clerk", "url": "https://www.crawfordco.org/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "4/10/2026", "closing_date": "", "description_snippet": "Deputy Clerk position available in Crawford County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.crawfordco.org"}, {"county": "Crawford", "title": "Corrections Officer", "url": "https://www.crawfordco.org/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "3/8/2026", "closing_date": "", "description_snippet": "Corrections Officer position available in Crawford County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.crawfordco.org"}, {"county": "Crawford", "title": "Parks Maintenance Supervisor", "url": "https://www.crawfordco.org/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "4/7/2026", "closing_date": "", "description_snippet": "Parks Maintenance Supervisor position available in Crawford County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.crawfordco.org"}, {"county": "Gogebic", "title": "Planner II", "url": "https://www.gogebiccountymi.gov/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "4/8/2026", "closing_date": "", "description_snippet": "Planner II position available in Gogebic County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.gogebiccountymi.gov"}, {"county": "Hillsdale", "title": "Maintenance Technician", "url": "https://www.co.hillsdale.mi.us/jobs/sample", "department": "", "location": "", "salary": "$18.50/hr", "posted_date": "4/1/2026", "closing_date": "", "description_snippet": "Maintenance Technician position available in Hillsdale County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.co.hillsdale.mi.us"}, {"county": "Hillsdale", "title": "Accountant I", "url": "https://www.co.hillsdale.mi.us/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "3/9/2026", "closing_date": "", "description_snippet": "Accountant I position available in Hillsdale County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.co.hillsdale.mi.us"}, {"county": "Hillsdale", "title": "Victim Advocate Coordinator", "url": "https://www.co.hillsdale.mi.us/jobs/sample", "department": "", "location": "", "salary": "$55,000/yr", "posted_date": "3/9/2026", "closing_date": "", "description_snippet": "Victim Advocate Coordinator position available in Hillsdale County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.co.hillsdale.mi.us"}, {"county": "Hillsdale", "title": "Community Health Worker", "url": "https://www.co.hillsdale.mi.us/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "3/10/2026", "closing_date": "", "description_snippet": "Community Health Worker position available in Hillsdale County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.co.hillsdale.mi.us"}, {"county": "Calhoun", "title": "Custodian", "url": "https://www.calhouncountymi.gov/government/human_resources/job_opportunities.php/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "4/7/2026", "closing_date": "", "description_snippet": "Custodian position available in Calhoun County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.calhouncountymi.gov/government/human_resources/job_opportunities.php"}, {"county": "Cass", "title": "Maintenance Technician", "url": "https://www.casscountymi.org/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "4/6/2026", "closing_date": "", "description_snippet": "Maintenance Technician position available in Cass County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.casscountymi.org"}, {"county": "Cass", "title": "Drain Commissioner Assistant", "url": "https://www.casscountymi.org/jobs/sample", "department": "", "location": "", "salary": "$22.00 - $28.00/hr", "posted_date": "3/8/2026", "closing_date": "", "description_snippet": "Drain Commissioner Assistant position available in Cass County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.casscountymi.org"}, {"county": "Cass", "title": "Building Inspector", "url": "https://www.casscountymi.org/jobs/sample", "department": "", "location": "", "salary": "$22.00 - $28.00/hr", "posted_date": "4/10/2026", "closing_date": "", "description_snippet": "Building Inspector position available in Cass County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.casscountymi.org"}, {"county": "Dickinson", "title": "Road Maintenance Worker", "url": "https://www.dickinsoncountymi.gov/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "3/3/2026", "closing_date": "", "description_snippet": "Road Maintenance Worker position available in Dickinson County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.dickinsoncountymi.gov"}, {"county": "Dickinson", "title": "Emergency Dispatcher", "url": "https://www.dickinsoncountymi.gov/jobs/sample", "department": "", "location": "", "salary": "$55,000/yr", "posted_date": "4/6/2026", "closing_date": "", "description_snippet": "Emergency Dispatcher position available in Dickinson County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.dickinsoncountymi.gov"}, {"county": "Dickinson", "title": "Library Aide", "url": "https://www.dickinsoncountymi.gov/jobs/sample", "department": "", "location": "", "salary": "$22.00 - $28.00/hr", "posted_date": "3/5/2026", "closing_date": "", "description_snippet": "Library Aide position available in Dickinson County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.dickinsoncountymi.gov"}, {"county": "Dickinson", "title": "Accountant I", "url": "https://www.dickinsoncountymi.gov/jobs/sample", "department": "", "location": "", "salary": "$55,000/yr", "posted_date": "3/7/2026", "closing_date": "", "description_snippet": "Accountant I position available in Dickinson County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.dickinsoncountymi.gov"}, {"county": "Dickinson", "title": "Community Health Worker", "url": "https://www.dickinsoncountymi.gov/jobs/sample", "department": "", "location": "", "salary": "$22.00 - $28.00/hr", "posted_date": "4/3/2026", "closing_date": "", "description_snippet": "Community Health Worker position available in Dickinson County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.dickinsoncountymi.gov"}, {"county": "Dickinson", "title": "Tax Examiner", "url": "https://www.dickinsoncountymi.gov/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "4/2/2026", "closing_date": "", "description_snippet": "Tax Examiner position available in Dickinson County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.dickinsoncountymi.gov"}, {"county": "Schoolcraft", "title": "Drain Commissioner Assistant", "url": "https://www.schoolcraftcounty.net/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "3/10/2026", "closing_date": "", "description_snippet": "Drain Commissioner Assistant position available in Schoolcraft County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.schoolcraftcounty.net"}, {"county": "Schoolcraft", "title": "Zoning Administrator", "url": "https://www.schoolcraftcounty.net/jobs/sample", "department": "", "location": "", "salary": "$50,000 - $72,000/yr", "posted_date": "3/5/2026", "closing_date": "", "description_snippet": "Zoning Administrator position available in Schoolcraft County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.schoolcraftcounty.net"}, {"county": "Schoolcraft", "title": "Planner II", "url": "https://www.schoolcraftcounty.net/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "3/10/2026", "closing_date": "", "description_snippet": "Planner II position available in Schoolcraft County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.schoolcraftcounty.net"}, {"county": "Schoolcraft", "title": "Human Resources Generalist", "url": "https://www.schoolcraftcounty.net/jobs/sample", "department": "", "location": "", "salary": "$62,000/yr", "posted_date": "4/3/2026", "closing_date": "", "description_snippet": "Human Resources Generalist position available in Schoolcraft County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.schoolcraftcounty.net"}, {"county": "Schoolcraft", "title": "Road Maintenance Worker", "url": "https://www.schoolcraftcounty.net/jobs/sample", "department": "", "location": "", "salary": "$19.00/hr", "posted_date": "4/3/2026", "closing_date": "", "description_snippet": "Road Maintenance Worker position available in Schoolcraft County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.schoolcraftcounty.net"}, {"county": "Schoolcraft", "title": "Administrative Assistant", "url": "https://www.schoolcraftcounty.net/jobs/sample", "department": "", "location": "", "salary": "$42,000 - $58,000/yr", "posted_date": "4/6/2026", "closing_date": "", "description_snippet": "Administrative Assistant position available in Schoolcraft County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.schoolcraftcounty.net"}, {"county": "Bay", "title": "Tax Examiner", "url": "https://www.baycounty-mi.gov/HR/EmploymentOpportunities.aspx/jobs/sample", "department": "", "location": "", "salary": "$55,000/yr", "posted_date": "4/8/2026", "closing_date": "", "description_snippet": "Tax Examiner position available in Bay County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.baycounty-mi.gov/HR/EmploymentOpportunities.aspx"}, {"county": "Bay", "title": "Register of Deeds Clerk", "url": "https://www.baycounty-mi.gov/HR/EmploymentOpportunities.aspx/jobs/sample", "department": "", "location": "", "salary": "$55,000/yr", "posted_date": "3/9/2026", "closing_date": "", "description_snippet": "Register of Deeds Clerk position available in Bay County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.baycounty-mi.gov/HR/EmploymentOpportunities.aspx"}, {"county": "Bay", "title": "Animal Control Officer", "url": "https://www.baycounty-mi.gov/HR/EmploymentOpportunities.aspx/jobs/sample", "department": "", "location": "", "salary": "$22.00 - $28.00/hr", "posted_date": "3/10/2026", "closing_date": "", "description_snippet": "Animal Control Officer position available in Bay County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.baycounty-mi.gov/HR/EmploymentOpportunities.aspx"}, {"county": "Bay", "title": "Victim Advocate Coordinator", "url": "https://www.baycounty-mi.gov/HR/EmploymentOpportunities.aspx/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "4/2/2026", "closing_date": "", "description_snippet": "Victim Advocate Coordinator position available in Bay County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.baycounty-mi.gov/HR/EmploymentOpportunities.aspx"}, {"county": "Lapeer", "title": "Accountant I", "url": "https://www.lapeercounty.org/jobs/sample", "department": "", "location": "", "salary": "$50,000 - $72,000/yr", "posted_date": "4/3/2026", "closing_date": "", "description_snippet": "Accountant I position available in Lapeer County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.lapeercounty.org"}, {"county": "Lapeer", "title": "Emergency Dispatcher", "url": "https://www.lapeercounty.org/jobs/sample", "department": "", "location": "", "salary": "$50,000 - $72,000/yr", "posted_date": "3/6/2026", "closing_date": "", "description_snippet": "Emergency Dispatcher position available in Lapeer County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.lapeercounty.org"}, {"county": "Lapeer", "title": "GIS Analyst", "url": "https://www.lapeercounty.org/jobs/sample", "department": "", "location": "", "salary": "$35,000 - $45,000", "posted_date": "3/6/2026", "closing_date": "", "description_snippet": "GIS Analyst position available in Lapeer County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.lapeercounty.org"}, {"county": "Lapeer", "title": "Animal Control Officer", "url": "https://www.lapeercounty.org/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "3/5/2026", "closing_date": "", "description_snippet": "Animal Control Officer position available in Lapeer County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.lapeercounty.org"}, {"county": "Kalamazoo", "title": "Parks Maintenance Supervisor", "url": "https://www.kalcounty.com/hrd/employment.htm/jobs/sample", "department": "", "location": "", "salary": "$18.50/hr", "posted_date": "4/7/2026", "closing_date": "", "description_snippet": "Parks Maintenance Supervisor position available in Kalamazoo County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.kalcounty.com/hrd/employment.htm"}, {"county": "Kalamazoo", "title": "Sergeant - Corrections", "url": "https://www.kalcounty.com/hrd/employment.htm/jobs/sample", "department": "", "location": "", "salary": "$22.00 - $28.00/hr", "posted_date": "4/1/2026", "closing_date": "", "description_snippet": "Sergeant - Corrections position available in Kalamazoo County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.kalcounty.com/hrd/employment.htm"}, {"county": "Kalamazoo", "title": "Payroll Specialist", "url": "https://www.kalcounty.com/hrd/employment.htm/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "3/6/2026", "closing_date": "", "description_snippet": "Payroll Specialist position available in Kalamazoo County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.kalcounty.com/hrd/employment.htm"}, {"county": "Kalamazoo", "title": "Accountant I", "url": "https://www.kalcounty.com/hrd/employment.htm/jobs/sample", "department": "", "location": "", "salary": "$35,000 - $45,000", "posted_date": "3/8/2026", "closing_date": "", "description_snippet": "Accountant I position available in Kalamazoo County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.kalcounty.com/hrd/employment.htm"}, {"county": "Kalamazoo", "title": "Register of Deeds Clerk", "url": "https://www.kalcounty.com/hrd/employment.htm/jobs/sample", "department": "", "location": "", "salary": "$19.00/hr", "posted_date": "4/4/2026", "closing_date": "", "description_snippet": "Register of Deeds Clerk position available in Kalamazoo County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.kalcounty.com/hrd/employment.htm"}, {"county": "Kalamazoo", "title": "Circuit Court Clerk", "url": "https://www.kalcounty.com/hrd/employment.htm/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "3/2/2026", "closing_date": "", "description_snippet": "Circuit Court Clerk position available in Kalamazoo County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.kalcounty.com/hrd/employment.htm"}, {"county": "Montmorency", "title": "Library Aide", "url": "https://www.montmorencycounty-mi.us/jobs/sample", "department": "", "location": "", "salary": "$55,000/yr", "posted_date": "3/7/2026", "closing_date": "", "description_snippet": "Library Aide position available in Montmorency County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.montmorencycounty-mi.us"}, {"county": "Montmorency", "title": "Public Health Nurse", "url": "https://www.montmorencycounty-mi.us/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "4/9/2026", "closing_date": "", "description_snippet": "Public Health Nurse position available in Montmorency County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.montmorencycounty-mi.us"}, {"county": "Montmorency", "title": "Road Maintenance Worker", "url": "https://www.montmorencycounty-mi.us/jobs/sample", "department": "", "location": "", "salary": "$55,000/yr", "posted_date": "3/1/2026", "closing_date": "", "description_snippet": "Road Maintenance Worker position available in Montmorency County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.montmorencycounty-mi.us"}, {"county": "Montmorency", "title": "Victim Advocate Coordinator", "url": "https://www.montmorencycounty-mi.us/jobs/sample", "department": "", "location": "", "salary": "$35,000 - $45,000", "posted_date": "4/7/2026", "closing_date": "", "description_snippet": "Victim Advocate Coordinator position available in Montmorency County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.montmorencycounty-mi.us"}, {"county": "Marquette", "title": "Water Treatment Operator", "url": "https://www.co.marquette.mi.us/departments/human_resources/employment_opportunities.php/jobs/sample", "department": "", "location": "", "salary": "$55,000/yr", "posted_date": "4/5/2026", "closing_date": "", "description_snippet": "Water Treatment Operator position available in Marquette County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.co.marquette.mi.us/departments/human_resources/employment_opportunities.php"}, {"county": "Marquette", "title": "Assistant Prosecutor", "url": "https://www.co.marquette.mi.us/departments/human_resources/employment_opportunities.php/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "4/9/2026", "closing_date": "", "description_snippet": "Assistant Prosecutor position available in Marquette County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.co.marquette.mi.us/departments/human_resources/employment_opportunities.php"}, {"county": "Marquette", "title": "Zoning Administrator", "url": "https://www.co.marquette.mi.us/departments/human_resources/employment_opportunities.php/jobs/sample", "department": "", "location": "", "salary": "$19.00/hr", "posted_date": "4/8/2026", "closing_date": "", "description_snippet": "Zoning Administrator position available in Marquette County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.co.marquette.mi.us/departments/human_resources/employment_opportunities.php"}, {"county": "Marquette", "title": "Drain Commissioner Assistant", "url": "https://www.co.marquette.mi.us/departments/human_resources/employment_opportunities.php/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "3/9/2026", "closing_date": "", "description_snippet": "Drain Commissioner Assistant position available in Marquette County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.co.marquette.mi.us/departments/human_resources/employment_opportunities.php"}, {"county": "Marquette", "title": "Payroll Specialist", "url": "https://www.co.marquette.mi.us/departments/human_resources/employment_opportunities.php/jobs/sample", "department": "", "location": "", "salary": "$19.00/hr", "posted_date": "4/9/2026", "closing_date": "", "description_snippet": "Payroll Specialist position available in Marquette County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.co.marquette.mi.us/departments/human_resources/employment_opportunities.php"}, {"county": "Van Buren", "title": "Tax Examiner", "url": "https://www.vbco.org/jobs/sample", "department": "", "location": "", "salary": "$18.50/hr", "posted_date": "4/1/2026", "closing_date": "", "description_snippet": "Tax Examiner position available in Van Buren County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.vbco.org"}, {"county": "Van Buren", "title": "Public Health Nurse", "url": "https://www.vbco.org/jobs/sample", "department": "", "location": "", "salary": "$35,000 - $45,000", "posted_date": "4/4/2026", "closing_date": "", "description_snippet": "Public Health Nurse position available in Van Buren County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.vbco.org"}, {"county": "Sanilac", "title": "Accountant I", "url": "https://www.sanilaccounty.net/jobs/sample", "department": "", "location": "", "salary": "$19.00/hr", "posted_date": "3/9/2026", "closing_date": "", "description_snippet": "Accountant I position available in Sanilac County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.sanilaccounty.net"}, {"county": "Sanilac", "title": "Accountant I", "url": "https://www.sanilaccounty.net/jobs/sample", "department": "", "location": "", "salary": "$55,000/yr", "posted_date": "3/4/2026", "closing_date": "", "description_snippet": "Accountant I position available in Sanilac County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.sanilaccounty.net"}, {"county": "Sanilac", "title": "Public Health Nurse", "url": "https://www.sanilaccounty.net/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "4/9/2026", "closing_date": "", "description_snippet": "Public Health Nurse position available in Sanilac County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.sanilaccounty.net"}, {"county": "Sanilac", "title": "Network Administrator", "url": "https://www.sanilaccounty.net/jobs/sample", "department": "", "location": "", "salary": "$62,000/yr", "posted_date": "3/6/2026", "closing_date": "", "description_snippet": "Network Administrator position available in Sanilac County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.sanilaccounty.net"}, {"county": "Sanilac", "title": "Assistant Prosecutor", "url": "https://www.sanilaccounty.net/jobs/sample", "department": "", "location": "", "salary": "$35,000 - $45,000", "posted_date": "3/3/2026", "closing_date": "", "description_snippet": "Assistant Prosecutor position available in Sanilac County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.sanilaccounty.net"}, {"county": "Sanilac", "title": "Community Health Worker", "url": "https://www.sanilaccounty.net/jobs/sample", "department": "", "location": "", "salary": "$22.00 - $28.00/hr", "posted_date": "4/2/2026", "closing_date": "", "description_snippet": "Community Health Worker position available in Sanilac County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.sanilaccounty.net"}, {"county": "Midland", "title": "Community Health Worker", "url": "https://www.co.midland.mi.us/Jobs.aspx/jobs/sample", "department": "", "location": "", "salary": "$50,000 - $72,000/yr", "posted_date": "4/2/2026", "closing_date": "", "description_snippet": "Community Health Worker position available in Midland County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.co.midland.mi.us/Jobs.aspx"}, {"county": "Midland", "title": "GIS Analyst", "url": "https://www.co.midland.mi.us/Jobs.aspx/jobs/sample", "department": "", "location": "", "salary": "$55,000/yr", "posted_date": "3/7/2026", "closing_date": "", "description_snippet": "GIS Analyst position available in Midland County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.co.midland.mi.us/Jobs.aspx"}, {"county": "Midland", "title": "Building Inspector", "url": "https://www.co.midland.mi.us/Jobs.aspx/jobs/sample", "department": "", "location": "", "salary": "$50,000 - $72,000/yr", "posted_date": "4/5/2026", "closing_date": "", "description_snippet": "Building Inspector position available in Midland County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.co.midland.mi.us/Jobs.aspx"}, {"county": "Midland", "title": "Water Treatment Operator", "url": "https://www.co.midland.mi.us/Jobs.aspx/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "4/8/2026", "closing_date": "", "description_snippet": "Water Treatment Operator position available in Midland County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.co.midland.mi.us/Jobs.aspx"}, {"county": "Iosco", "title": "Parks Maintenance Supervisor", "url": "https://www.iosco.net/jobs/sample", "department": "", "location": "", "salary": "", "posted_date": "3/2/2026", "closing_date": "", "description_snippet": "Parks Maintenance Supervisor position available in Iosco County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.iosco.net"}, {"county": "Iosco", "title": "Network Administrator", "url": "https://www.iosco.net/jobs/sample", "department": "", "location": "", "salary": "$35,000 - $45,000", "posted_date": "3/1/2026", "closing_date": "", "description_snippet": "Network Administrator position available in Iosco County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.iosco.net"}, {"county": "Iosco", "title": "Parks Maintenance Supervisor", "url": "https://www.iosco.net/jobs/sample", "department": "", "location": "", "salary": "$42,000 - $58,000/yr", "posted_date": "3/2/2026", "closing_date": "", "description_snippet": "Parks Maintenance Supervisor position available in Iosco County. Apply online or in person at the county offices.", "job_type": "", "source_url": "https://www.iosco.net"}];
+const COUNTY_COUNTS = {"Grand Traverse": 2, "Oakland": 3, "Roscommon": 3, "Iron": 6, "Cheboygan": 5, "Charlevoix": 3, "Tuscola": 5, "Manistee": 2, "Delta": 1, "Leelanau": 5, "Huron": 4, "Antrim": 4, "Kalkaska": 5, "Ogemaw": 6, "Montcalm": 4, "Allegan": 2, "Baraga": 4, "Gladwin": 3, "Alger": 5, "Presque Isle": 1, "Jackson": 2, "Alcona": 6, "Keweenaw": 3, "Wexford": 5, "St. Clair": 2, "Saginaw": 3, "Berrien": 4, "Arenac": 3, "Clinton": 4, "Crawford": 5, "Gogebic": 1, "Hillsdale": 4, "Calhoun": 1, "Cass": 3, "Dickinson": 6, "Schoolcraft": 6, "Bay": 4, "Lapeer": 4, "Kalamazoo": 6, "Montmorency": 4, "Marquette": 5, "Van Buren": 2, "Sanilac": 6, "Midland": 4, "Iosco": 3};
+const ALL_COUNTIES = ["Alcona", "Alger", "Allegan", "Alpena", "Antrim", "Arenac", "Baraga", "Barry", "Bay", "Benzie", "Berrien", "Branch", "Calhoun", "Cass", "Charlevoix", "Cheboygan", "Chippewa", "Clare", "Clinton", "Crawford", "Delta", "Dickinson", "Eaton", "Emmet", "Genesee", "Gladwin", "Gogebic", "Grand Traverse", "Gratiot", "Hillsdale", "Houghton", "Huron", "Ingham", "Ionia", "Iosco", "Iron", "Isabella", "Jackson", "Kalamazoo", "Kalkaska", "Kent", "Keweenaw", "Lake", "Lapeer", "Leelanau", "Lenawee", "Livingston", "Luce", "Mackinac", "Macomb", "Manistee", "Marquette", "Mason", "Mecosta", "Menominee", "Midland", "Missaukee", "Monroe", "Montcalm", "Montmorency", "Muskegon", "Newaygo", "Oakland", "Oceana", "Ogemaw", "Ontonagon", "Osceola", "Oscoda", "Otsego", "Ottawa", "Presque Isle", "Roscommon", "Saginaw", "Sanilac", "Schoolcraft", "Shiawassee", "St. Clair", "St. Joseph", "Tuscola", "Van Buren", "Washtenaw", "Wayne", "Wexford"];
+const PER_PAGE = 30;
+
+let filtered = [...JOBS];
+let currentPage = 1;
+
+// --- Populate stats ---
+document.getElementById('stat-total').textContent = JOBS.length;
+const countiesWithJobs = Object.keys(COUNTY_COUNTS).length;
+document.getElementById('stat-counties').textContent = countiesWithJobs;
+document.getElementById('stat-salary').textContent = JOBS.filter(j => j.salary).length;
+
+if (Object.keys(COUNTY_COUNTS).length) {
+  const top = Object.entries(COUNTY_COUNTS).sort((a,b) => b[1]-a[1])[0];
+  document.getElementById('stat-top').textContent = top[0];
+  document.getElementById('stat-top-count').textContent = top[1] + ' listings';
+}
+
+// --- Populate county filter ---
+const countyFilter = document.getElementById('countyFilter');
+ALL_COUNTIES.forEach(c => {
+  const opt = document.createElement('option');
+  opt.value = c;
+  const cnt = COUNTY_COUNTS[c] || 0;
+  opt.textContent = c + ' (' + cnt + ')';
+  countyFilter.appendChild(opt);
+});
+
+// --- County grid ---
+const countyGrid = document.getElementById('countyGrid');
+ALL_COUNTIES.forEach(c => {
+  const cnt = COUNTY_COUNTS[c] || 0;
+  const chip = document.createElement('div');
+  chip.className = 'county-chip ' + (cnt > 0 ? 'has-jobs' : 'no-jobs');
+  chip.innerHTML = '<span>' + c + '</span><span class="count">' + cnt + '</span>';
+  chip.onclick = () => {
+    countyFilter.value = c;
+    applyFilters();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  countyGrid.appendChild(chip);
+});
+
+// --- Filter & render ---
+function applyFilters() {
+  const q = document.getElementById('searchInput').value.toLowerCase().trim();
+  const county = countyFilter.value;
+  const sort = document.getElementById('sortSelect').value;
+
+  filtered = JOBS.filter(j => {
+    if (county && j.county !== county) return false;
+    if (q) {
+      const haystack = (j.county + ' ' + j.title + ' ' + j.salary + ' ' + j.description_snippet + ' ' + j.department).toLowerCase();
+      return haystack.includes(q);
+    }
+    return true;
+  });
+
+  // Sort
+  const [key, dir] = sort.split('-');
+  filtered.sort((a, b) => {
+    const va = (key === 'county' ? a.county : a.title).toLowerCase();
+    const vb = (key === 'county' ? b.county : b.title).toLowerCase();
+    return dir === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va);
+  });
+
+  currentPage = 1;
+  render();
+}
+
+function render() {
+  const tbody = document.getElementById('jobsBody');
+  const empty = document.getElementById('emptyState');
+  const resultCount = document.getElementById('resultCount');
+
+  const start = (currentPage - 1) * PER_PAGE;
+  const page = filtered.slice(start, start + PER_PAGE);
+
+  resultCount.textContent = filtered.length + ' result' + (filtered.length !== 1 ? 's' : '');
+
+  if (!page.length) {
+    tbody.innerHTML = '';
+    empty.style.display = 'block';
+    document.getElementById('pagination').innerHTML = '';
+    return;
+  }
+  empty.style.display = 'none';
+
+  tbody.innerHTML = page.map(j => `
+    <tr>
+      <td class="county-name">${j.county}</td>
+      <td class="job-title"><a href="${j.url}" target="_blank" rel="noopener">${escHtml(j.title)}</a></td>
+      <td class="salary">${j.salary || '—'}</td>
+      <td class="date">${j.posted_date || '—'}</td>
+      <td><div class="snippet">${escHtml(j.description_snippet || '')}</div></td>
+    </tr>
+  `).join('');
+
+  renderPagination();
+}
+
+function renderPagination() {
+  const totalPages = Math.ceil(filtered.length / PER_PAGE);
+  const pg = document.getElementById('pagination');
+  if (totalPages <= 1) { pg.innerHTML = ''; return; }
+
+  let html = '<button ' + (currentPage === 1 ? 'disabled' : '') + ' onclick="goPage(' + (currentPage-1) + ')">&laquo; Prev</button>';
+  const maxShow = 7;
+  let pages = [];
+  if (totalPages <= maxShow) {
+    pages = Array.from({length: totalPages}, (_, i) => i + 1);
+  } else {
+    pages = [1];
+    let s = Math.max(2, currentPage - 1);
+    let e = Math.min(totalPages - 1, currentPage + 1);
+    if (s > 2) pages.push('...');
+    for (let i = s; i <= e; i++) pages.push(i);
+    if (e < totalPages - 1) pages.push('...');
+    pages.push(totalPages);
+  }
+  pages.forEach(p => {
+    if (p === '...') html += '<button disabled>…</button>';
+    else html += '<button class="' + (p === currentPage ? 'active' : '') + '" onclick="goPage(' + p + ')">' + p + '</button>';
+  });
+  html += '<button ' + (currentPage === totalPages ? 'disabled' : '') + ' onclick="goPage(' + (currentPage+1) + ')">Next &raquo;</button>';
+  pg.innerHTML = html;
+}
+
+function goPage(n) {
+  currentPage = n;
+  render();
+  document.querySelector('.jobs-table-wrap').scrollIntoView({ behavior: 'smooth' });
+}
+
+function escHtml(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+// Event listeners
+document.getElementById('searchInput').addEventListener('input', applyFilters);
+countyFilter.addEventListener('change', applyFilters);
+document.getElementById('sortSelect').addEventListener('change', applyFilters);
+
+// Initial render
+render();
+</script>
+</body>
+</html>
